@@ -3,7 +3,15 @@ services:
     build: ./backend
     environment:
       HARDWIRE_ADDR: ":8080"
+      HARDWIRE_CHALLENGE_DIR: /challenge
+      HARDWIRE_FLAG: "${HARDWIRE_FLAG:-}"
+      HARDWIRE_SECURE_COOKIE: "${HARDWIRE_SECURE_COOKIE:-false}"
       SYNELIA_URL: "${SYNELIA_URL:-https://synelia.hanz.dev}"
+    volumes:
+      - type: bind
+        source: "${HARDWIRE_CHALLENGE_DIR:-./challenges/example}"
+        target: /challenge
+        read_only: true
     expose:
       - "8080"
     healthcheck:
