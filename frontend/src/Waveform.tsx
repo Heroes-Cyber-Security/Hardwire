@@ -1,7 +1,7 @@
 import {
-  DownloadSimpleIcon, MinusIcon, PlusIcon, SelectionAllIcon, WaveSquareIcon,
+  DownloadSimpleIcon, MinusIcon, PlusIcon, WaveSquareIcon,
 } from '@phosphor-icons/react'
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { download } from './api'
 import type { Change, Waveform as Recording } from './api'
 
@@ -38,7 +38,7 @@ interface TraceProps {
   bus: boolean
 }
 
-function Trace({ changes, start, span, bus }: TraceProps) {
+const Trace = memo(function Trace({ changes, start, span, bus }: TraceProps) {
   const limit = start + span
   const segments = changes.filter(([time]) => time > start && time < limit)
   const first = changes.findLast(([time]) => time <= start)?.[1] ?? 'x'
@@ -78,7 +78,7 @@ function Trace({ changes, start, span, bus }: TraceProps) {
       })}
     </div>
   )
-}
+})
 
 export function Waveform({ recording, running }: { recording?: Recording; running: boolean }) {
   const [zoom, setZoom] = useState(1)
@@ -92,29 +92,25 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
   const valueAt = (signal: Recording['signals'][number]) => {
     if (!recording || cursor === undefined) return null
     const value = recording.traces[signal.trace].findLast(([stamp]) => stamp <= start + span * cursor)?.[1]
-    return value ? (signal.width > 1 ? busValue(value) : value) : '—'
+    return value ? (signal.width > 1 ? busValue(value) : value) : 'x'
   }
 
   return (
-    <section className="panel waveform-panel" aria-labelledby="waveform-heading" aria-busy={running}>
-      <header className="panel-heading">
-        <h2 id="waveform-heading"><WaveSquareIcon /> Waveform {recording && <small>{recording.signals.length} signals</small>}</h2>
-        <div className="panel-tools">
-          {recording && <span className="wave-scale">{time(recording.endTime)} {scale.unit || 'ticks'}</span>}
-          <div className="segmented" role="group" aria-label="Waveform zoom">
-            <button className="icon-button" type="button" aria-label="Zoom out" title="Zoom out" disabled={!recording || zoom === 1}
+    <section className="waveform-panel" aria-label="Waveform" aria-busy={running}>
+      {recording && <div className="artifact-toolbar">
+          <div className="artifact-controls" role="group" aria-label="Waveform zoom">
+            <button className="icon-button" type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom === 1}
               onClick={() => setZoom(zoom / 2)}><MinusIcon /></button>
-            <button className="icon-button" type="button" aria-label="Zoom in" title="Zoom in" disabled={!recording || zoom >= 16}
+            <button className="icon-button wave-zoom" type="button" aria-label="Fit waveform" title="Fit waveform"
+              onClick={() => { setZoom(1); setOffset(0) }}>{zoom * 100}%</button>
+            <button className="icon-button" type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 16}
               onClick={() => setZoom(zoom * 2)}><PlusIcon /></button>
-            <button className="icon-button" type="button" aria-label="Fit waveform" title="Fit waveform" disabled={!recording || zoom === 1}
-              onClick={() => { setZoom(1); setOffset(0) }}><SelectionAllIcon /></button>
           </div>
-          <button className="icon-button" type="button" aria-label="Download waveform" title="Download waveform" disabled={!recording}
-            onClick={() => recording && download('hardwire-waveform.json', JSON.stringify(recording, null, 2), 'application/json')}>
+          <button className="icon-button" type="button" aria-label="Download waveform" title="Download waveform"
+            onClick={() => download('hardwire-waveform.json', JSON.stringify(recording, null, 2), 'application/json')}>
             <DownloadSimpleIcon />
           </button>
-        </div>
-      </header>
+      </div>}
       {recording ? (
         <div className="wave-table">
           <div className="wave-signal-head">Signal</div>
@@ -126,10 +122,11 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
               {time(start + span * cursor)} {scale.unit}
             </span>}
           </div>
-          {recording.signals.map((signal) => (
-            <div className="wave-row" key={signal.scope + '.' + signal.name}>
+          {recording.signals.map((signal) => {
+            const label = signal.name + (signal.range ? ' ' + signal.range.replaceAll(':', '..') : '')
+            return <div className="wave-row" key={signal.scope + '.' + signal.name}>
               <div className="wave-signal-name">
-                <span title={signal.name + (signal.range ? ' ' + signal.range : '')}>{signal.name}{signal.range && ' ' + signal.range}</span>
+                <span title={label}>{label}</span>
                 {cursor !== undefined && <small>{valueAt(signal)}</small>}
               </div>
               <div className="wave-signal-plot"
@@ -142,7 +139,7 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
                 {cursor !== undefined && <span className="wave-cursor" style={{ left: cursor * 100 + '%' }} />}
               </div>
             </div>
-          ))}
+          })}
           {zoom > 1 && <label className="wave-scroll">Time window
             <input type="range" min={0} max={1} step={0.01} value={offset}
               onChange={(event) => setOffset(event.currentTarget.valueAsNumber)} />
@@ -151,10 +148,7 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
         </div>
       ) : (
         <div className="wave-empty">
-          <div className="wave-empty-icon"><WaveSquareIcon size={22} /></div>
-          <div><strong>{running ? 'Recording signals…' : 'No capture yet'}</strong>
-            <p>{running ? 'Synelia is running your testbench.' : 'Run solve_tb.v to record the chip’s signals.'}</p>
-          </div>
+          {!running && <p><WaveSquareIcon size={16} /> Run solve_tb.v to record signals.</p>}
         </div>
       )}
     </section>

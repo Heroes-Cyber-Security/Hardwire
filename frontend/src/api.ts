@@ -67,6 +67,10 @@ export class APIError extends Error {
   }
 }
 
+export function uiText(text: string) {
+  return text.replace(/\s*[:;\u00b7\u2013\u2014\u22c5]\s*/gu, ' ').trim()
+}
+
 export async function request<T>(path: string, body?: object): Promise<T> {
   const response = await fetch('/api/' + path, {
     method: body ? 'POST' : 'GET',

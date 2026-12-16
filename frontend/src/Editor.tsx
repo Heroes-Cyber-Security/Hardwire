@@ -23,17 +23,16 @@ interface EditorProps {
   file: LabFile
   source: string
   onChange: (source: string) => void
-  onCursor: (line: number, column: number) => void
   onRun: () => void
 }
 
-export default function Editor({ file, source, onChange, onCursor, onRun }: EditorProps) {
+export default function Editor({ file, source, onChange, onRun }: EditorProps) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView>(null)
-  const props = useRef({ source, onChange, onCursor, onRun })
+  const props = useRef({ source, onChange, onRun })
 
   useLayoutEffect(() => {
-    props.current = { source, onChange, onCursor, onRun }
+    props.current = { source, onChange, onRun }
   })
 
   useEffect(() => {
@@ -57,17 +56,11 @@ export default function Editor({ file, source, onChange, onCursor, onRun }: Edit
             if (update.docChanged && !update.transactions.some((transaction) => transaction.annotation(external))) {
               props.current.onChange(update.state.doc.toString())
             }
-            if (update.docChanged || update.selectionSet) {
-              const position = update.state.selection.main.head
-              const line = update.state.doc.lineAt(position)
-              props.current.onCursor(line.number, position - line.from + 1)
-            }
           }),
         ],
       }),
     })
     view.current = editor
-    props.current.onCursor(1, 1)
     return () => {
       view.current = null
       editor.destroy()
