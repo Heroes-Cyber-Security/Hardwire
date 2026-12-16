@@ -9,6 +9,7 @@ import { APIError, request, uiText } from './api'
 import type { Challenge, Session, Waveform as Recording } from './api'
 import { startingSource } from './sources'
 import type { LabFile } from './sources'
+import { ControlLabel } from './ControlLabel'
 import { Footprint } from './Footprint'
 import { Waveform } from './Waveform'
 
@@ -57,7 +58,7 @@ function Guide({ dialog }: { dialog: React.RefObject<HTMLDialogElement | null> }
       onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
       <div className="guide-inner">
         <header className="panel-heading">
-          <h2 id="guide-heading"><QuestionIcon /><span className="control-label">Workspace guide</span></h2>
+          <h2 id="guide-heading"><QuestionIcon /><ControlLabel>Workspace guide</ControlLabel></h2>
           <button className="icon-button" type="button" aria-label="Close guide" onClick={() => dialog.current?.close()}><XIcon /></button>
         </header>
         <ol>
@@ -92,7 +93,7 @@ function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
     <header className="top-bar">
       <a className="wordmark" href="/" aria-label="Hardwire home">
         <span className="logo"><CpuIcon size={18} /></span>
-        <span className="control-label">Hardwire</span>
+        <ControlLabel>Hardwire</ControlLabel>
       </a>
       <div className="top-actions">
         <button type="button" className="icon-button" aria-label="Guide" title="Guide" onClick={() => dialog.current?.showModal()}>
@@ -106,7 +107,7 @@ function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
           aria-keyshortcuts={active ? 'Control+Enter Meta+Enter' : undefined}
           title={active ? runLabel + ' (Ctrl or ⌘ + Enter)' : launchLabel}>
           <ActionIcon className={busy ? 'spin' : undefined} />
-          <span className="control-label">{busy ? busyLabel[busy] : active ? runLabel : launchLabel}</span>
+          <ControlLabel>{busy ? busyLabel[busy] : active ? runLabel : launchLabel}</ControlLabel>
         </button>}
       </div>
       <Guide dialog={dialog} />
@@ -121,12 +122,12 @@ function FileIcon({ file }: { file: LabFile }) {
 function Explorer({ file, onFile }: { file: LabFile; onFile: (file: LabFile) => void }) {
   return (
     <aside className="explorer" aria-label="Project explorer">
-      <header><FolderOpenIcon /><span className="control-label">Files</span></header>
+      <header><FolderOpenIcon /><ControlLabel>Files</ControlLabel></header>
       <div className="explorer-tree">
         {files.map((name) => (
           <button key={name} type="button" aria-label={name} title={name}
             aria-current={file === name ? 'true' : undefined} onClick={() => onFile(name)}>
-            <FileIcon file={name} /><span className="control-label">{name}</span>
+            <FileIcon file={name} /><ControlLabel>{name}</ControlLabel>
           </button>
         ))}
       </div>
@@ -321,7 +322,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
                     aria-controls={'source-' + name} tabIndex={file === name ? 0 : -1}
                     onKeyDown={(event) => navigateTabs(event, files, file, changeTab, tabRefs.current)}
                     onClick={() => changeTab(name)}>
-                    <FileIcon file={name} /><span className="control-label">{name}</span>
+                    <FileIcon file={name} /><ControlLabel>{name}</ControlLabel>
                   </button>
                 ))}
               </div>
@@ -335,7 +336,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
             {notice && (
               <div className={`notice notice-${notice.style}`} role={notice.style === 'error' ? 'alert' : 'status'}>
                 {notice.style === 'error' ? <WarningCircleIcon /> : <InfoIcon />}
-                <span className="control-label">{notice.text}</span>
+                <ControlLabel>{notice.text}</ControlLabel>
                 <button type="button" className="icon-button" aria-label="Dismiss notice" onClick={() => setNotice(undefined)}><XIcon /></button>
               </div>
             )}
@@ -378,19 +379,19 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
                   onKeyDown={(event) => navigateTabs(event, inspectorTabs.map((tab) => tab.id),
                     inspector, setInspector, inspectorRefs.current)}
                   onClick={() => setInspector(id)}>
-                  <Icon /><span className="control-label">{label}</span>
+                  <Icon /><ControlLabel>{label}</ControlLabel>
                 </button>
               ))}
             </div>
             {session?.flag && (
               <div className="flag-banner" role="status">
                 <label className="flag-label" htmlFor="challenge-flag">
-                  <FlagIcon /><span className="control-label">Flag</span>
+                  <FlagIcon /><ControlLabel>Flag</ControlLabel>
                 </label>
                 <input id="challenge-flag" readOnly ref={flagInput} value={session.flag} />
                 <button className="tool-button" type="button" onClick={copyFlag}>
                   {copied ? <CheckCircleIcon /> : <CopyIcon />}
-                  <span className="control-label">{copied ? 'Copied' : 'Copy flag'}</span>
+                  <ControlLabel>{copied ? 'Copied' : 'Copy flag'}</ControlLabel>
                 </button>
               </div>
             )}
@@ -438,7 +439,7 @@ export default function App() {
       <main className="loading-screen" aria-live="polite">
         {error ? <><WarningCircleIcon size={28} /><h1>Workspace unavailable</h1><p>{error}</p>
           <button className="primary-button" type="button" onClick={() => { setError(undefined); setAttempt(attempt + 1) }}>
-            <ArrowClockwiseIcon /><span className="control-label">Retry</span>
+            <ArrowClockwiseIcon /><ControlLabel>Retry</ControlLabel>
           </button></> : <><CpuIcon size={28} /><p>Loading the workspace…</p></>}
       </main>
     </div>}

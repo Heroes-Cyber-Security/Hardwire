@@ -5,6 +5,7 @@ import { memo } from 'react'
 import type { CSSProperties } from 'react'
 import { download } from './api'
 import type { Change, Waveform as Recording } from './api'
+import { ControlLabel } from './ControlLabel'
 import { useWaveformZoom, waveformLimits } from './useWaveformZoom'
 
 const units = ['fs', 'ps', 'ns', 'µs', 'ms', 's']
@@ -158,7 +159,7 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
         </>
       ) : (
         <div className="wave-empty">
-          {!running && <p><WaveSquareIcon /><span className="control-label">Run solve_tb.v to record signals.</span></p>}
+          {!running && <p><WaveSquareIcon /><ControlLabel>Run solve_tb.v to record signals.</ControlLabel></p>}
         </div>
       )}
     </section>

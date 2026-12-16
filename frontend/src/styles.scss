@@ -48,10 +48,16 @@ code { font-family: var(--ui); }
 }
 
 :where(.icon-button, .tool-button, .primary-button, .dock-tab, .explorer > header,
-  .explorer-tree button, .flag-label, .notice, .guide-dialog h2, .wave-empty p) > svg {
-  display: block;
-  width: var(--control-icon-size);
-  height: var(--control-icon-size);
+  .explorer-tree button, .flag-label, .notice, .guide-dialog h2, .wave-empty p) {
+  > svg {
+    display: block;
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+  }
+
+  // Center the icon on the visible lettering while keeping a common text baseline.
+  &:has(> .control-label) > svg { translate: 0 -0.75px; }
+  &:has(> .control-label[data-descenders]) > svg { translate: 0 0.625px; }
 }
 
 .visually-hidden {
@@ -96,6 +102,8 @@ code { font-family: var(--ui); }
   width: 25px;
   height: 25px;
   color: var(--accent);
+
+  > svg { translate: 0 -1.125px; }
 }
 
 .icon-button, .tool-button {
@@ -172,7 +180,7 @@ code { font-family: var(--ui); }
     color: var(--muted);
     font-size: 13px;
 
-    svg { color: var(--quiet); }
+    svg { color: var(--quiet); translate: 0 -1px; }
   }
 }
 
@@ -460,7 +468,11 @@ code { font-family: var(--ui); }
   .workbench { grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .workspace-docks { grid-template-columns: minmax(0, 1fr); }
   .explorer, .dock-divider { display: none; }
-  .editor-dock { height: clamp(300px, 49dvh, 440px); border-bottom: 1px solid var(--line); }
+  .editor-dock {
+    height: clamp(300px, 49dvh, 440px);
+    height: round(clamp(300px, 49dvh, 440px), 1px);
+    border-bottom: 1px solid var(--line);
+  }
   .inspector-dock { min-height: 380px; }
   .inspect-view { min-height: 350px; }
   .wordmark { padding-right: 7px; }
