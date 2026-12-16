@@ -27,12 +27,13 @@ var (
 )
 
 type Metadata struct {
-	ID             string `json:"id" yaml:"id"`
-	Title          string `json:"title,omitempty" yaml:"title"`
-	Description    string `json:"description,omitempty" yaml:"description"`
-	Top            string `json:"top" yaml:"top"`
-	Package        string `json:"package" yaml:"package"`
-	SessionSeconds int    `json:"sessionSeconds" yaml:"-"`
+	ID             string         `json:"id" yaml:"id"`
+	Title          string         `json:"title,omitempty" yaml:"title"`
+	Description    string         `json:"description,omitempty" yaml:"description"`
+	Top            string         `json:"top" yaml:"top"`
+	Package        string         `json:"package" yaml:"package"`
+	SessionSeconds int            `json:"sessionSeconds" yaml:"-"`
+	Drawing        PackageDrawing `json:"drawing" yaml:"-"`
 }
 
 type Challenge struct {
@@ -76,9 +77,11 @@ func LoadChallenge(dir, flagOverride string) (*Challenge, error) {
 		return nil, errors.New("challenge.yml top must name the chip module")
 	}
 	cfg.Package = strings.ToUpper(strings.TrimSpace(cfg.Package))
-	if _, ok := packages[cfg.Package]; !ok {
+	pkg, ok := packages[cfg.Package]
+	if !ok {
 		return nil, fmt.Errorf("unsupported package %q", cfg.Package)
 	}
+	cfg.Drawing = pkg.drawing()
 	if cfg.Lifetime == "" {
 		cfg.Lifetime = "30m"
 	}

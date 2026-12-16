@@ -1,5 +1,19 @@
 export type Direction = 'input' | 'output' | 'inout' | 'power' | 'nc'
 
+type Point = [number, number]
+
+export interface PackageDrawing {
+  pinCount: number
+  pitchMm: number
+  rowSpanMm: number
+  padSizeMm: [number, number]
+  drillMm: number
+  fabrication: Point[]
+  courtyardHalfSizeMm: [number, number]
+  silkscreen: [Point, Point][]
+  labelOffsetMm: number
+}
+
 export interface Challenge {
   id: string
   title?: string
@@ -7,6 +21,7 @@ export interface Challenge {
   top: string
   package: string
   sessionSeconds: number
+  drawing: PackageDrawing
 }
 
 export interface Pin {

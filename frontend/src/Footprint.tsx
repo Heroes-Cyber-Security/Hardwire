@@ -2,7 +2,7 @@ import { DownloadSimpleIcon, GridFourIcon, ListBulletsIcon } from '@phosphor-ico
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { download } from './api'
-import type { Direction, Footprint as PCB, Pin } from './api'
+import type { Direction, Footprint as PCB, PackageDrawing, Pin } from './api'
 
 const labels: Record<Direction, string> = {
   input: 'Input', output: 'Output', inout: 'Bidirectional', power: 'Power', nc: 'Unconnected',
@@ -11,6 +11,7 @@ const labels: Record<Direction, string> = {
 interface FootprintProps {
   packageName: string
   reference: string
+  drawing: PackageDrawing
   footprint?: PCB
 }
 
@@ -20,28 +21,25 @@ function mm(value: number) {
   return `calc(${value} * var(--mm))`
 }
 
-export function Footprint({ packageName, reference, footprint }: FootprintProps) {
+export function Footprint({ packageName, reference, drawing, footprint }: FootprintProps) {
   const [mode, setMode] = useState<'board' | 'pins'>('board')
   const [pinNumber, setPinNumber] = useState<number>()
-  const count = footprint?.pins.length ?? (Number(packageName.split('-').at(-1)) || 14)
-  const surfaceMount = packageName.startsWith('SOIC')
-  const pitch = footprint?.pitchMm ?? (surfaceMount ? 1.27 : 2.54)
+  const count = drawing.pinCount
   const half = count / 2
   const pads: DrawingPin[] = footprint?.pins ?? Array.from({ length: count }, (_, index) => ({
     number: index + 1,
-    xMm: (surfaceMount ? 2.7 : 3.81) * (index < half ? -1 : 1),
-    yMm: ((index < half ? index : count - index - 1) - (half - 1) / 2) * pitch,
+    xMm: drawing.rowSpanMm / 2 * (index < half ? -1 : 1),
+    yMm: ((index < half ? index : count - index - 1) - (half - 1) / 2) * drawing.pitchMm,
   }))
-  const width = footprint?.widthMm ?? (surfaceMount ? 3.9 : 6.35)
-  const length = footprint?.lengthMm ?? (half - 1) * pitch + (surfaceMount ? 1.08 : 2.8)
-  const rowSpan = Math.max(...pads.map((pin) => pin.xMm)) - Math.min(...pads.map((pin) => pin.xMm))
+  const [courtX, courtY] = drawing.courtyardHalfSizeMm
+  const [padWidth, padHeight] = drawing.padSizeMm
   const selected = footprint?.pins.find((pin) => pin.number === pinNumber)
 
   function renderPin(pin: DrawingPin) {
     const style = { '--pad-x': mm(pin.xMm), '--pad-y': mm(pin.yMm) } as CSSProperties
     const className = `drawing-pin ${pin.xMm < 0 ? 'pad-left' : 'pad-right'}${pin.number === 1 ? ' pad-one' : ''}`
     const symbols = <>
-      <span className="pad-number">{pin.number}</span>
+      <span className="pad-copper"><span className="pad-number">{pin.number}</span></span>
       {pin.name && <span className="pad-name">{pin.name}</span>}
     </>
     if (!pin.direction) {
@@ -86,15 +84,22 @@ export function Footprint({ packageName, reference, footprint }: FootprintProps)
           </table>
         </div>
       ) : (
-        <div className={`cad-canvas ${surfaceMount ? 'cad-surface' : ''}`}>
+        <div className={`cad-canvas${drawing.drillMm > 0 ? ' cad-through-hole' : ''}`}>
           <div className="cad-package" style={{
-            '--body-width': mm(width), '--body-length': mm(length), '--row-span': mm(rowSpan),
+            '--court-width': mm(2 * courtX), '--court-height': mm(2 * courtY),
+            '--pad-width': mm(padWidth), '--pad-height': mm(padHeight),
+            '--pad-pitch': mm(drawing.pitchMm), '--pad-drill': mm(drawing.drillMm),
+            '--pad-radius': mm(Math.min(padWidth, padHeight) * 0.25), '--label-offset': mm(drawing.labelOffsetMm),
           } as CSSProperties}>
-            <div className="row-dimension" aria-hidden="true"><span>{rowSpan.toFixed(2)} mm</span></div>
-            <div className="chip-outline" aria-hidden="true">
-              <span className="chip-notch" />
-              <span className="chip-mark"><strong>U1</strong><small>{packageName}</small></span>
-            </div>
+            <svg className="pcb-outline" viewBox={`${-courtX} ${-courtY} ${2 * courtX} ${2 * courtY}`} aria-hidden="true">
+              <polygon className="pcb-fabrication" points={drawing.fabrication.map((point) => point.join(',')).join(' ')} />
+              {drawing.silkscreen.map(([from, to]) => (
+                <line key={from.join(',')} className="pcb-silkscreen" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
+              ))}
+              <rect className="pcb-courtyard" x={-courtX} y={-courtY} width={2 * courtX} height={2 * courtY} />
+            </svg>
+            <span className="pcb-reference">U1</span>
+            <span className="pcb-value">{packageName}</span>
             {pads.map(renderPin)}
           </div>
         </div>

@@ -2,6 +2,7 @@ package hardwire
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/Heroes-Cyber-Security/Hardwire/backend/internal/synelia"
@@ -10,6 +11,50 @@ import (
 type packageGeometry struct {
 	pins                                int
 	pitch, width, length, column, drill float64
+}
+
+type pcbPoint [2]float64
+
+// PackageDrawing is the public package geometry in millimeters, centered on the footprint origin.
+type PackageDrawing struct {
+	PinCount    int            `json:"pinCount"`
+	Pitch       float64        `json:"pitchMm"`
+	RowSpan     float64        `json:"rowSpanMm"`
+	PadSize     [2]float64     `json:"padSizeMm"`
+	Drill       float64        `json:"drillMm"`
+	Fabrication [5]pcbPoint    `json:"fabrication"`
+	Courtyard   [2]float64     `json:"courtyardHalfSizeMm"`
+	Silkscreen  [2][2]pcbPoint `json:"silkscreen"`
+	LabelOffset float64        `json:"labelOffsetMm"`
+}
+
+func (pkg packageGeometry) drawing() PackageDrawing {
+	padWidth, padHeight := 1.50, 0.60
+	if pkg.drill > 0 {
+		padWidth, padHeight = 1.70, 1.70
+	}
+	bodyX, bodyY := pkg.width/2, pkg.length/2
+	padsX := (pkg.column + padWidth) / 2
+	padsY := (float64(pkg.pins/2-1)*pkg.pitch + padHeight) / 2
+	chamfer := min(1, pkg.width/4)
+	// Allow 0.20 mm between exposed pads and the edge of a 0.12 mm silkscreen stroke.
+	silkY := max(bodyY+0.12, padsY+0.26)
+	courtyardX := math.Ceil((max(bodyX, padsX)+0.25)*100) / 100
+	courtyardY := math.Ceil((silkY+0.06+0.25)*100) / 100
+	return PackageDrawing{
+		PinCount: pkg.pins, Pitch: pkg.pitch, RowSpan: pkg.column,
+		PadSize: [2]float64{padWidth, padHeight}, Drill: pkg.drill,
+		Fabrication: [5]pcbPoint{
+			{-bodyX + chamfer, -bodyY}, {bodyX, -bodyY}, {bodyX, bodyY},
+			{-bodyX, bodyY}, {-bodyX, -bodyY + chamfer},
+		},
+		Courtyard: [2]float64{courtyardX, courtyardY},
+		Silkscreen: [2][2]pcbPoint{
+			{{-max(bodyX, padsX), -silkY}, {bodyX, -silkY}},
+			{{-bodyX, silkY}, {bodyX, silkY}},
+		},
+		LabelOffset: courtyardY + 0.9,
+	}
 }
 
 var packages = map[string]packageGeometry{
@@ -102,27 +147,50 @@ func drawFootprint(name string, design synelia.Ports) (Footprint, error) {
 		pins = append(pins, pin)
 	}
 	result.Pins = pins
-	result.KiCad = kiCad(name, pkg, pins)
+	result.KiCad = kiCad(name, pkg.drawing(), pins)
 	return result, nil
 }
 
-func kiCad(name string, pkg packageGeometry, pins []Pin) string {
+func kiCad(name string, drawing PackageDrawing, pins []Pin) string {
 	var out strings.Builder
-	fmt.Fprintf(&out, "(footprint \"Hardwire_%s\" (version 20240108) (generator hardwire)\n", name)
+	fmt.Fprintf(&out, "(footprint \"Hardwire_%s\" (version 20240108) (generator \"hardwire\")\n", name)
 	out.WriteString("  (layer \"F.Cu\")\n")
-	fmt.Fprintf(&out, "  (fp_rect (start %.3f %.3f) (end %.3f %.3f) (stroke (width 0.12) (type solid)) (fill none) (layer \"F.SilkS\"))\n",
-		-pkg.width/2, -pkg.length/2, pkg.width/2, pkg.length/2)
+	fmt.Fprintf(&out, "  (property \"Reference\" \"REF**\" (at 0 %.3f 0) (layer \"F.SilkS\") (effects (font (size 1 1) (thickness 0.15))))\n", -drawing.LabelOffset)
+	fmt.Fprintf(&out, "  (property \"Value\" %q (at 0 %.3f 0) (layer \"F.Fab\") (effects (font (size 1 1) (thickness 0.15))))\n", name, drawing.LabelOffset)
+	kind := "smd"
+	if drawing.Drill > 0 {
+		kind = "through_hole"
+	}
+	fmt.Fprintf(&out, "  (attr %s)\n", kind)
+
+	line := func(from, to pcbPoint, width float64, layer string) {
+		fmt.Fprintf(&out, "  (fp_line (start %.3f %.3f) (end %.3f %.3f) (stroke (width %.2f) (type solid)) (layer %q))\n",
+			from[0], from[1], to[0], to[1], width, layer)
+	}
+	for i, from := range drawing.Fabrication {
+		line(from, drawing.Fabrication[(i+1)%len(drawing.Fabrication)], 0.10, "F.Fab")
+	}
+	for _, segment := range drawing.Silkscreen {
+		line(segment[0], segment[1], 0.12, "F.SilkS")
+	}
+	x, y := drawing.Courtyard[0], drawing.Courtyard[1]
+	corners := [4]pcbPoint{{-x, -y}, {x, -y}, {x, y}, {-x, y}}
+	for i, corner := range corners {
+		line(corner, corners[(i+1)%len(corners)], 0.05, "F.CrtYd")
+	}
+
+	padWidth, padHeight := drawing.PadSize[0], drawing.PadSize[1]
 	for _, pin := range pins {
-		if pkg.drill > 0 {
-			shape := "oval"
+		if drawing.Drill > 0 {
+			shape := "circle"
 			if pin.Number == 1 {
 				shape = "rect"
 			}
-			fmt.Fprintf(&out, "  (pad \"%d\" thru_hole %s (at %.3f %.3f) (size 1.7 1.7) (drill %.2f) (layers \"*.Cu\" \"*.Mask\"))\n",
-				pin.Number, shape, pin.X, pin.Y, pkg.drill)
+			fmt.Fprintf(&out, "  (pad \"%d\" thru_hole %s (at %.3f %.3f) (size %.2f %.2f) (drill %.2f) (layers \"*.Cu\" \"*.Mask\"))\n",
+				pin.Number, shape, pin.X, pin.Y, padWidth, padHeight, drawing.Drill)
 		} else {
-			fmt.Fprintf(&out, "  (pad \"%d\" smd roundrect (at %.3f %.3f) (size 1.50 0.60) (layers \"F.Cu\" \"F.Paste\" \"F.Mask\") (roundrect_rratio 0.25))\n",
-				pin.Number, pin.X, pin.Y)
+			fmt.Fprintf(&out, "  (pad \"%d\" smd roundrect (at %.3f %.3f) (size %.2f %.2f) (layers \"F.Cu\" \"F.Paste\" \"F.Mask\") (roundrect_rratio 0.25))\n",
+				pin.Number, pin.X, pin.Y, padWidth, padHeight)
 		}
 	}
 	out.WriteString(")\n")

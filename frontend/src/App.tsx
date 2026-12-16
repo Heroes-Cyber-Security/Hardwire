@@ -391,7 +391,8 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
               </div>
             )}
             <div className="inspect-view" role="tabpanel" id="view-footprint" aria-labelledby="inspect-footprint" hidden={inspector !== 'footprint'}>
-              <Footprint key={challenge.package} packageName={challenge.package} reference={challenge.id} footprint={session?.footprint} />
+              <Footprint key={challenge.package} packageName={challenge.package} reference={challenge.id}
+                drawing={challenge.drawing} footprint={session?.footprint} />
             </div>
             <div className="inspect-view" role="tabpanel" id="view-waveform" aria-labelledby="inspect-waveform" hidden={inspector !== 'waveform'}>
               <Waveform key={recordingNumber} recording={recording} running={busy === 'probe'} />
