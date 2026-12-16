@@ -8,6 +8,29 @@
   isolation: isolate;
   container-type: size;
   background: var(--board-background);
+
+  &::before {
+    --major-step: calc(5 * var(--mm));
+    --major-line: #283849;
+    --minor-line: #1c2938;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    // Offset each tile by half its size so both sets of lines meet at the origin.
+    background-image:
+      linear-gradient(90deg, var(--major-line) 1px, transparent 1px),
+      linear-gradient(var(--major-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--minor-line) 1px, transparent 1px),
+      linear-gradient(var(--minor-line) 1px, transparent 1px);
+    background-size: var(--major-step) 100%, 100% var(--major-step), var(--mm) 100%, 100% var(--mm);
+    background-position:
+      calc(50% + var(--major-step) / 2) 0,
+      0 calc(50% + var(--major-step) / 2),
+      calc(50% + var(--mm) / 2) 0,
+      0 calc(50% + var(--mm) / 2);
+    background-repeat: repeat-x, repeat-y, repeat-x, repeat-y;
+    content: '';
+  }
 }
 
 .cad-package { position: absolute; inset: 0; }
