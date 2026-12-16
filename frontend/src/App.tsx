@@ -57,7 +57,7 @@ function Guide({ dialog }: { dialog: React.RefObject<HTMLDialogElement | null> }
       onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
       <div className="guide-inner">
         <header className="panel-heading">
-          <h2 id="guide-heading"><QuestionIcon /> Workspace guide</h2>
+          <h2 id="guide-heading"><QuestionIcon /><span className="control-label">Workspace guide</span></h2>
           <button className="icon-button" type="button" aria-label="Close guide" onClick={() => dialog.current?.close()}><XIcon /></button>
         </header>
         <ol>
@@ -92,20 +92,21 @@ function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
     <header className="top-bar">
       <a className="wordmark" href="/" aria-label="Hardwire home">
         <span className="logo"><CpuIcon size={18} /></span>
-        <span>Hardwire</span>
+        <span className="control-label">Hardwire</span>
       </a>
       <div className="top-actions">
         <button type="button" className="icon-button" aria-label="Guide" title="Guide" onClick={() => dialog.current?.showModal()}>
           <QuestionIcon />
         </button>
-        {active && <time className="session-time" dateTime={'PT' + seconds + 'S'} aria-label="Time remaining" title="Time remaining">
+        {active && <time className="session-time control-label" dateTime={'PT' + seconds + 'S'} aria-label="Time remaining" title="Time remaining">
           {countdown(seconds)}
         </time>}
         {onLaunch && <button type="button" className="primary-button workbench-action" disabled={!!busy}
           onClick={active ? onRun : onLaunch}
           aria-keyshortcuts={active ? 'Control+Enter Meta+Enter' : undefined}
           title={active ? runLabel + ' (Ctrl or ⌘ + Enter)' : launchLabel}>
-          <ActionIcon className={busy ? 'spin' : undefined} /> {busy ? busyLabel[busy] : active ? runLabel : launchLabel}
+          <ActionIcon className={busy ? 'spin' : undefined} />
+          <span className="control-label">{busy ? busyLabel[busy] : active ? runLabel : launchLabel}</span>
         </button>}
       </div>
       <Guide dialog={dialog} />
@@ -120,12 +121,12 @@ function FileIcon({ file }: { file: LabFile }) {
 function Explorer({ file, onFile }: { file: LabFile; onFile: (file: LabFile) => void }) {
   return (
     <aside className="explorer" aria-label="Project explorer">
-      <header><FolderOpenIcon /><span>Files</span></header>
+      <header><FolderOpenIcon /><span className="control-label">Files</span></header>
       <div className="explorer-tree">
         {files.map((name) => (
           <button key={name} type="button" aria-label={name} title={name}
             aria-current={file === name ? 'true' : undefined} onClick={() => onFile(name)}>
-            <FileIcon file={name} /><span>{name}</span>
+            <FileIcon file={name} /><span className="control-label">{name}</span>
           </button>
         ))}
       </div>
@@ -320,7 +321,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
                     aria-controls={'source-' + name} tabIndex={file === name ? 0 : -1}
                     onKeyDown={(event) => navigateTabs(event, files, file, changeTab, tabRefs.current)}
                     onClick={() => changeTab(name)}>
-                    <FileIcon file={name} /> {name}
+                    <FileIcon file={name} /><span className="control-label">{name}</span>
                   </button>
                 ))}
               </div>
@@ -334,7 +335,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
             {notice && (
               <div className={`notice notice-${notice.style}`} role={notice.style === 'error' ? 'alert' : 'status'}>
                 {notice.style === 'error' ? <WarningCircleIcon /> : <InfoIcon />}
-                <span>{notice.text}</span>
+                <span className="control-label">{notice.text}</span>
                 <button type="button" className="icon-button" aria-label="Dismiss notice" onClick={() => setNotice(undefined)}><XIcon /></button>
               </div>
             )}
@@ -377,17 +378,19 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
                   onKeyDown={(event) => navigateTabs(event, inspectorTabs.map((tab) => tab.id),
                     inspector, setInspector, inspectorRefs.current)}
                   onClick={() => setInspector(id)}>
-                  <Icon /> {label}
+                  <Icon /><span className="control-label">{label}</span>
                 </button>
               ))}
             </div>
             {session?.flag && (
               <div className="flag-banner" role="status">
-                <FlagIcon />
-                <label htmlFor="challenge-flag">Flag</label>
+                <label className="flag-label" htmlFor="challenge-flag">
+                  <FlagIcon /><span className="control-label">Flag</span>
+                </label>
                 <input id="challenge-flag" readOnly ref={flagInput} value={session.flag} />
                 <button className="tool-button" type="button" onClick={copyFlag}>
-                  {copied ? <CheckCircleIcon /> : <CopyIcon />} {copied ? 'Copied' : 'Copy flag'}
+                  {copied ? <CheckCircleIcon /> : <CopyIcon />}
+                  <span className="control-label">{copied ? 'Copied' : 'Copy flag'}</span>
                 </button>
               </div>
             )}
@@ -435,7 +438,7 @@ export default function App() {
       <main className="loading-screen" aria-live="polite">
         {error ? <><WarningCircleIcon size={28} /><h1>Workspace unavailable</h1><p>{error}</p>
           <button className="primary-button" type="button" onClick={() => { setError(undefined); setAttempt(attempt + 1) }}>
-            <ArrowClockwiseIcon /> Retry
+            <ArrowClockwiseIcon /><span className="control-label">Retry</span>
           </button></> : <><CpuIcon size={28} /><p>Loading the workspace…</p></>}
       </main>
     </div>}

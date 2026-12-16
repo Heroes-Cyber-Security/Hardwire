@@ -11,12 +11,12 @@ import type { LabFile } from './sources'
 const external = Annotation.define<boolean>()
 
 const highlight = HighlightStyle.define([
-  { tag: tags.comment, color: '#78818b', fontStyle: 'italic' },
-  { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword], color: '#d4affb' },
-  { tag: [tags.typeName, tags.atom], color: '#86c5c1' },
-  { tag: [tags.number, tags.literal, tags.string], color: '#eab684' },
-  { tag: [tags.meta, tags.macroName, tags.special(tags.variableName)], color: '#f6a453' },
-  { tag: [tags.operator, tags.punctuation], color: '#aab4bd' },
+  { tag: tags.comment, color: 'var(--quiet)', fontStyle: 'italic' },
+  { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword], color: '#dfbeff' },
+  { tag: [tags.typeName, tags.atom], color: '#a3e8d6' },
+  { tag: [tags.number, tags.literal, tags.string], color: '#ffcc9a' },
+  { tag: [tags.meta, tags.macroName, tags.special(tags.variableName)], color: '#ffb875' },
+  { tag: [tags.operator, tags.punctuation], color: 'var(--muted)' },
 ])
 
 interface EditorProps {

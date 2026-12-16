@@ -15,11 +15,11 @@
   padding: 12px;
   color: var(--muted);
   text-align: left;
-  background-color: #121a25;
-  background-image: linear-gradient(#253449 1px, transparent 1px), linear-gradient(90deg, #253449 1px, transparent 1px);
+  background-color: var(--canvas);
+  background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
   background-size: 40px 25px;
 
-  p { display: flex; align-items: center; gap: 7px; margin: 0; padding: 4px; background: #121a25; }
+  p { display: flex; align-items: center; gap: 7px; margin: 0; padding: 4px; background: var(--canvas); }
   svg { color: var(--accent); }
 }
 
@@ -34,8 +34,8 @@
   overflow-anchor: none;
   scrollbar-gutter: stable;
   color: var(--text);
-  background-color: #121a25;
-  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), #223147 calc(100% - 1px));
+  background-color: var(--canvas);
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), #25354a calc(100% - 1px));
   background-size: 100% var(--wave-row-height);
   background-position: 0 26px;
   background-attachment: local;
@@ -44,7 +44,7 @@
 
 .wave-signal-head, .wave-signal-name, .wave-axis, .wave-signal-plot {
   min-width: 0;
-  border-bottom: 1px solid #2a394c;
+  border-bottom: 1px solid var(--line-soft);
 }
 .wave-signal-head, .wave-signal-name {
   display: flex;
@@ -52,15 +52,15 @@
   align-items: center;
   padding-inline: 7px;
   gap: 3px;
-  border-right: 1px solid #3a4d64;
-  background: #1b2635;
+  border-right: 1px solid var(--line);
+  background: var(--sidebar);
 }
-.wave-signal-head { color: var(--muted); }
+.wave-signal-head { background: var(--toolbar); color: var(--text); }
 
 .wave-axis {
   min-height: 26px;
-  background: #1b2635;
-  color: var(--muted);
+  background: var(--toolbar);
+  color: var(--text);
   white-space: nowrap;
 }
 
@@ -71,19 +71,19 @@
 }
 .wave-tick:first-child { transform: translate(4px, -50%); }
 .wave-tick:nth-child(6) { transform: translate(calc(-100% - 4px), -50%); }
-.wave-time { padding: 3px; background: #283d57; color: #cae1ff; }
+.wave-time { padding: 3px; background: var(--selection); color: var(--text); }
 
 .wave-signal-head, .wave-axis { position: sticky; top: 0; z-index: 1; }
 .wave-signal-head:focus-visible, .wave-axis:focus-visible { z-index: 2; }
 .wave-row { display: contents; }
 .wave-signal-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wave-signal-name small { color: #b7d3fa; overflow: hidden; text-overflow: ellipsis; }
+.wave-signal-name small { color: var(--accent); overflow: hidden; text-overflow: ellipsis; }
 .wave-signal-plot {
   position: relative;
   height: var(--wave-row-height);
   cursor: crosshair;
   overflow: hidden;
-  background: linear-gradient(90deg, #45608368 1px, transparent 1px) 0 0 / 20% 100%;
+  background: linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0 / 20% 100%;
 }
 
 .wave-table.can-pan :is(.wave-axis, .wave-signal-plot) { cursor: grab; }
@@ -106,16 +106,16 @@
   min-width: 0;
   overflow: hidden;
   container-type: inline-size;
-  color: #dce1f9;
+  color: #f1e6ff;
   font: 500 10px/1 var(--ui);
   pointer-events: none;
 }
 .trace-label > span { max-width: calc(100% - 6px); overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 22px) { .trace-label > span { visibility: hidden; } }
-.trace-digital { fill: none; stroke: #a2c2ee; }
-.trace-bus { fill: #494a775c; stroke: #b6b1e6; }
-.trace-unknown { fill: #80583535; stroke: #e3b37e; stroke-dasharray: 2 2; }
-.wave-cursor { position: absolute; inset-block: 0; border-left: 1px solid #9bc9ff; pointer-events: none; }
+.trace-digital { fill: none; stroke: #b9ddff; }
+.trace-bus { fill: #322d57; stroke: #d9c9ff; }
+.trace-unknown { fill: #4c3326; stroke: var(--warning); stroke-dasharray: 2 2; }
+.wave-cursor { position: absolute; inset-block: 0; border-left: 1px solid var(--accent); pointer-events: none; }
 
 .wave-scroll, .wave-warning {
   flex: none;
