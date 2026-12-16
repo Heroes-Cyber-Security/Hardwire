@@ -1,9 +1,11 @@
 import {
   DownloadSimpleIcon, MinusIcon, PlusIcon, WaveSquareIcon,
 } from '@phosphor-icons/react'
-import { memo, useState } from 'react'
+import { memo } from 'react'
+import type { CSSProperties } from 'react'
 import { download } from './api'
 import type { Change, Waveform as Recording } from './api'
+import { useWaveformZoom, waveformLimits } from './useWaveformZoom'
 
 const units = ['fs', 'ps', 'ns', 'µs', 'ms', 's']
 const width = 1000
@@ -81,12 +83,10 @@ const Trace = memo(function Trace({ changes, start, span, bus }: TraceProps) {
 })
 
 export function Waveform({ recording, running }: { recording?: Recording; running: boolean }) {
-  const [zoom, setZoom] = useState(1)
-  const [offset, setOffset] = useState(0)
-  const [cursor, setCursor] = useState<number>()
   const full = Math.max(1, recording?.endTime ?? 1)
-  const span = full / zoom
-  const start = (full - span) * offset
+  const interaction = useWaveformZoom(full, !!recording)
+  const { view: { zoom, start, rowHeight }, span, maxStart, cursor } = interaction
+  const percent = Math.round(zoom * 100)
   const scale = recording ? scaleTime(recording) : { factor: 1, unit: '' }
   const time = (value: number) => +((value * scale.factor).toPrecision(4))
   const valueAt = (signal: Recording['signals'][number]) => {
@@ -100,11 +100,11 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
       {recording && <div className="artifact-toolbar">
           <div className="artifact-controls" role="group" aria-label="Waveform zoom">
             <button className="icon-button" type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom === 1}
-              onClick={() => setZoom(zoom / 2)}><MinusIcon /></button>
+              onClick={() => interaction.zoomBy('time', 0.5)}><MinusIcon /></button>
             <button className="icon-button wave-zoom" type="button" aria-label="Fit waveform" title="Fit waveform"
-              onClick={() => { setZoom(1); setOffset(0) }}>{zoom * 100}%</button>
-            <button className="icon-button" type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 16}
-              onClick={() => setZoom(zoom * 2)}><PlusIcon /></button>
+              onClick={interaction.reset}>{percent}%</button>
+            <button className="icon-button" type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= waveformLimits.timeZoom}
+              onClick={() => interaction.zoomBy('time', 2)}><PlusIcon /></button>
           </div>
           <button className="icon-button" type="button" aria-label="Download waveform" title="Download waveform"
             onClick={() => download('hardwire-waveform.json', JSON.stringify(recording, null, 2), 'application/json')}>
@@ -112,40 +112,49 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
           </button>
       </div>}
       {recording ? (
-        <div className="wave-table">
-          <div className="wave-signal-head">Signal</div>
-          <div className="wave-axis">
-            {ticks.map((tick) => <span className="wave-tick" key={tick} style={{ left: tick * 20 + '%' }}>
-              {time(start + span * tick / 5)} {scale.unit}
-            </span>)}
-            {cursor !== undefined && <span className="wave-time" style={{ left: Math.max(3, Math.min(97, cursor * 100)) + '%' }}>
-              {time(start + span * cursor)} {scale.unit}
-            </span>}
-          </div>
-          {recording.signals.map((signal) => {
-            const label = signal.name + (signal.range ? ' ' + signal.range.replaceAll(':', '..') : '')
-            return <div className="wave-row" key={signal.scope + '.' + signal.name}>
-              <div className="wave-signal-name">
-                <span title={label}>{label}</span>
-                {cursor !== undefined && <small>{valueAt(signal)}</small>}
-              </div>
-              <div className="wave-signal-plot"
-                onPointerMove={(event) => {
-                  const box = event.currentTarget.getBoundingClientRect()
-                  setCursor(Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)))
-                }}
-                onPointerLeave={() => setCursor(undefined)}>
-                <Trace changes={recording.traces[signal.trace]} start={start} span={span} bus={signal.width > 1} />
-                {cursor !== undefined && <span className="wave-cursor" style={{ left: cursor * 100 + '%' }} />}
-              </div>
+        <>
+          <div className={`wave-table${interaction.dragging ? ' is-zooming' : ''}`} ref={interaction.table}
+            style={{ '--wave-row-height': rowHeight + 'px' } as CSSProperties}
+            onPointerDown={interaction.onPointerDown} onPointerMove={interaction.onPointerMove}
+            onLostPointerCapture={interaction.onLostPointerCapture} onPointerLeave={interaction.clearCursor}>
+            <div className="wave-signal-head" data-wave-zoom="signals" tabIndex={0}
+              role="slider" aria-label="Signal height zoom" aria-orientation="vertical"
+              aria-valuemin={waveformLimits.minRowHeight} aria-valuemax={waveformLimits.maxRowHeight}
+              aria-valuenow={Math.round(rowHeight)} aria-valuetext={Math.round(rowHeight) + ' pixels per signal'}
+              title="Signal height zoom. Drag up or down or use the wheel."
+              onKeyDown={(event) => interaction.onRulerKeyDown('signals', event)}>Signal</div>
+            <div className="wave-axis" ref={interaction.ruler} data-wave-zoom="time" tabIndex={0}
+              role="slider" aria-label="Time zoom" aria-valuemin={100} aria-valuemax={waveformLimits.timeZoom * 100}
+              aria-valuenow={percent} aria-valuetext={percent + '% time zoom'}
+              title="Time zoom. Drag left or right or use the wheel."
+              onKeyDown={(event) => interaction.onRulerKeyDown('time', event)}>
+              {ticks.map((tick) => <span className="wave-tick" key={tick} style={{ left: tick * 20 + '%' }}>
+                {time(start + span * tick / 5)} {scale.unit}
+              </span>)}
+              {cursor !== undefined && <span className="wave-time" style={{ left: Math.max(3, Math.min(97, cursor * 100)) + '%' }}>
+                {time(start + span * cursor)} {scale.unit}
+              </span>}
             </div>
-          })}
-          {zoom > 1 && <label className="wave-scroll">Time window
-            <input type="range" min={0} max={1} step={0.01} value={offset}
-              onChange={(event) => setOffset(event.currentTarget.valueAsNumber)} />
+            {recording.signals.map((signal) => {
+              const label = signal.name + (signal.range ? ' ' + signal.range.replaceAll(':', '..') : '')
+              return <div className="wave-row" key={signal.scope + '.' + signal.name}>
+                <div className="wave-signal-name" data-wave-zoom="label">
+                  <span title={label}>{label}</span>
+                  {cursor !== undefined && <small>{valueAt(signal)}</small>}
+                </div>
+                <div className="wave-signal-plot" data-wave-zoom="trace">
+                  <Trace changes={recording.traces[signal.trace]} start={start} span={span} bus={signal.width > 1} />
+                  {cursor !== undefined && <span className="wave-cursor" style={{ left: cursor * 100 + '%' }} />}
+                </div>
+              </div>
+            })}
+          </div>
+          {maxStart > 0 && <label className="wave-scroll">Time window
+            <input type="range" min={0} max={1} step="any" value={start / maxStart}
+              onChange={(event) => interaction.panTo(event.currentTarget.valueAsNumber)} />
           </label>}
           {recording.truncated && <p className="wave-warning">The recording reached the trace limit.</p>}
-        </div>
+        </>
       ) : (
         <div className="wave-empty">
           {!running && <p><WaveSquareIcon size={16} /> Run solve_tb.v to record signals.</p>}
