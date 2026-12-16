@@ -27,16 +27,6 @@ type Inspector = typeof inspectorTabs[number]['id']
 type Drafts = Partial<Record<LabFile, string>>
 type Notice = { text: string; style: 'info' | 'error' }
 
-function storedDrafts(key: string): Drafts {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) ?? '{}')
-    return Object.fromEntries(files.filter((file) => typeof parsed?.[file] === 'string')
-      .map((file) => [file, parsed[file]]))
-  } catch {
-    return {}
-  }
-}
-
 function stateMessage(error: unknown) {
   return error instanceof APIError ? uiText(error.message) : 'The Hardwire service is unavailable. Try again shortly.'
 }
@@ -138,8 +128,7 @@ function Brief({ challenge }: { challenge: Challenge }) {
 }
 
 function Workspace({ challenge, initialSession }: { challenge: Challenge; initialSession?: Session }) {
-  const key = 'hardwire.drafts.' + challenge.id
-  const [drafts, setDrafts] = useState(() => storedDrafts(key))
+  const [drafts, setDrafts] = useState<Drafts>({})
   const [session, setSession] = useState(initialSession)
   const [now, setNow] = useState(Date.now)
   const [file, setFile] = useState<LabFile>('solve_tb.v')
@@ -156,7 +145,6 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
   const [mobileView, setMobileView] = useState<'code' | Inspector>('code')
   const [expanded, setExpanded] = useState<'editor' | 'inspector'>()
   const [selectedSignal, setSelectedSignal] = useState<string>()
-  const [draftsSaved, setDraftsSaved] = useState(false)
   const [position, setPosition] = useState({ line: 1, column: 1 })
   const [recordedSource, setRecordedSource] = useState<string>()
   const [previousRun, setPreviousRun] = useState(false)
@@ -165,6 +153,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
   const [recordingNumber, setRecordingNumber] = useState(0)
   const [busy, setBusy] = useState<'launch' | 'probe' | 'submit'>()
   const busyRef = useRef(false)
+  const launchCount = useRef(0)
   const [notice, setNotice] = useState<Notice>()
   const [copied, setCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -186,12 +175,13 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
 
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(drafts))
-      setDraftsSaved(true)
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('hardwire.drafts.')) localStorage.removeItem(key)
+      }
     } catch {
-      setDraftsSaved(false)
+      // The editor remains usable without local storage.
     }
-  }, [key, drafts])
+  }, [])
 
   useEffect(() => {
     try {
@@ -207,10 +197,16 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
     setBusy('launch')
     setNotice(undefined)
     try {
-      setSession(await request<Session>('launch', {}))
+      const nextSession = await request<Session>('launch', {})
+      launchCount.current += 1
+      setSession(nextSession)
       setNow(Date.now())
+      setDrafts({})
+      setFile('solve_tb.v')
       setRecording(undefined)
       setInspector('footprint')
+      setMobileView('code')
+      setExpanded(undefined)
       setSelectedSignal(undefined)
       setRecordedSource(undefined)
       setPreviousRun(false)
@@ -297,11 +293,14 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
       setNotice({ text: 'Choose a Verilog file up to 64 KiB.', style: 'error' })
       return
     }
+    const currentLaunch = launchCount.current
     try {
       const text = await uploaded.text()
+      if (currentLaunch !== launchCount.current) return
       setDrafts((current) => ({ ...current, [file]: text }))
       setNotice(undefined)
     } catch {
+      if (currentLaunch !== launchCount.current) return
       setNotice({ text: 'Unable to read the selected file.', style: 'error' })
     }
   }
@@ -367,7 +366,8 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
               <div key={name} className="editor-content" id={'source-' + name} role="tabpanel"
                 aria-labelledby={name + '-tab'} hidden={file !== name}>
                 {file === name && <Suspense fallback={<div className="editor-loading">Loading editor…</div>}>
-                  <Editor file={file} source={source} onChange={(text) => setDrafts((current) => ({ ...current, [file]: text }))}
+                  <Editor key={session?.expiresAt} file={file} source={source}
+                    onChange={(text) => setDrafts((current) => ({ ...current, [file]: text }))}
                     onRun={run} selectedSignal={selectedSignal} onPosition={setPosition} />
                 </Suspense>}
               </div>
@@ -441,7 +441,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
       </div>
       <footer className="workspace-status">
         <span className={active ? 'status-active' : ''}>{active ? 'Session active' : seconds === 0 ? 'Session expired' : 'Session idle'}</span>
-        {Object.keys(drafts).length > 0 && <span>{draftsSaved ? 'Drafts saved locally' : 'Drafts in memory'}</span>}
+        {Object.keys(drafts).length > 0 && <span>Drafts in memory</span>}
         <span className="editor-position">Ln {position.line}, Col {position.column} <span>Verilog</span></span>
       </footer>
       <nav className="mobile-nav" aria-label="Workspace views">
