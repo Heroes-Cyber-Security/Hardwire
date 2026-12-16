@@ -1,39 +1,37 @@
 .cad-canvas {
-  --mm: min(18px, 5cqw, 3.5cqh);
-  --board-background: var(--canvas);
+  --board-background: #070e18;
   position: relative;
   flex: 1;
   min-height: 268px;
   overflow: hidden;
-  isolation: isolate;
   container-type: size;
   background: var(--board-background);
-
-  &::before {
-    --major-step: calc(5 * var(--mm));
-    --major-line: #2e4056;
-    --minor-line: #1e2c3d;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    // Offset each tile by half its size so both sets of lines meet at the origin.
-    background-image:
-      linear-gradient(90deg, var(--major-line) 1px, transparent 1px),
-      linear-gradient(var(--major-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--minor-line) 1px, transparent 1px),
-      linear-gradient(var(--minor-line) 1px, transparent 1px);
-    background-size: var(--major-step) 100%, 100% var(--major-step), var(--mm) 100%, 100% var(--mm);
-    background-position:
-      calc(50% + var(--major-step) / 2) 0,
-      0 calc(50% + var(--major-step) / 2),
-      calc(50% + var(--mm) / 2) 0,
-      0 calc(50% + var(--mm) / 2);
-    background-repeat: repeat-x, repeat-y, repeat-x, repeat-y;
-    content: '';
-  }
 }
 
-.cad-package { position: absolute; inset: 0; }
+.cad-package {
+  --side-room: clamp(32px, 24cqw, 117px);
+  --mm: min(
+    48px,
+    calc(550px / var(--court-height-mm)),
+    calc((100cqh - 76px) / var(--court-height-mm)),
+    calc((100cqw - 2 * var(--side-room)) / var(--court-width-mm))
+  );
+  --court-width: calc(var(--court-width-mm) * var(--mm));
+  --court-height: calc(var(--court-height-mm) * var(--mm));
+  --grid-step: clamp(10px, calc(var(--mm) * 0.62), 22px);
+  --board-axis: #2b4574;
+  --board-silk: #d9dc6a;
+  --board-assembly: #43b4b1;
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--board-axis), var(--board-axis)),
+    linear-gradient(var(--board-axis), var(--board-axis)),
+    radial-gradient(circle, #405a73 0.55px, transparent 0.95px);
+  background-size: 1px 100%, 100% 1px, var(--grid-step) var(--grid-step);
+  background-position: center;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
 
 .pcb-outline, .pcb-reference, .pcb-value {
   position: absolute;
@@ -48,21 +46,38 @@
   height: var(--court-height);
   overflow: visible;
   fill: none;
+
+  > * { vector-effect: non-scaling-stroke; }
 }
 
-.pcb-fabrication { stroke: #c7d2df; stroke-width: 0.1; }
-.pcb-silkscreen { stroke: #fff0a7; stroke-width: 0.12; stroke-linecap: round; }
-.pcb-courtyard { stroke: #ed8cda; stroke-width: 0.05; }
+.pcb-fabrication { fill: #18334266; stroke: #a0a743; stroke-width: 1.5px; }
+.pcb-silkscreen { stroke: var(--board-silk); stroke-width: 2.25px; stroke-linecap: round; }
+.pcb-courtyard { stroke: #82909b; stroke-width: 1.25px; }
+.pcb-corner {
+  stroke: var(--board-assembly);
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pcb-pin-one { fill: var(--board-background); stroke: var(--board-assembly); stroke-width: 2px; }
 
 .pcb-reference, .pcb-value {
-  padding: 1px 3px;
+  padding: 1px 6px;
   background: var(--board-background);
-  font: 400 clamp(11px, var(--mm), 18px)/1 var(--ui);
+  font: 400 clamp(15px, calc(var(--mm) * 1.12), 30px)/1 var(--ui);
+  letter-spacing: 0.08em;
+  -webkit-text-stroke: 0.025em currentColor;
   white-space: nowrap;
 }
 
-.pcb-reference { top: calc(50% - var(--label-offset)); color: #fff0a7; }
-.pcb-value { top: calc(50% + var(--label-offset)); color: var(--muted); }
+.pcb-value {
+  top: calc(50% - var(--court-height) / 2 - clamp(14px, var(--label-gap), 27px));
+  color: var(--board-silk);
+}
+.pcb-reference {
+  top: calc(50% + var(--court-height) / 2 + clamp(14px, var(--label-gap), 27px));
+  color: var(--board-assembly);
+}
 
 .drawing-pin {
   --pin-label: var(--muted);
@@ -77,7 +92,7 @@
   transform: translate(-50%, -50%);
   border: 0;
   background: none;
-  color: #fff4f3;
+  color: #fff4ee;
 
   &.input { --pin-label: var(--accent); }
   &.output, &.inout { --pin-label: var(--mint); }
@@ -85,8 +100,9 @@
   &.nc { --pin-label: var(--quiet); }
   &:is(button):hover, &:focus-visible, &[aria-pressed='true'] {
     z-index: 1;
-    .pad-copper { box-shadow: 0 0 0 1px #ffe2ac, 0 0 0 3px #f6c57333; }
-    .pad-name { color: #e5f1ff; }
+    --pad-edge: #fff0a4;
+    .pad-copper { outline: 2px solid #ffe58c66; }
+    .pad-name { color: #fff0a4; }
   }
 }
 
@@ -97,8 +113,8 @@
   width: var(--pad-width);
   height: var(--pad-height);
   border-radius: var(--pad-radius);
-  background: #a62c39;
-  box-shadow: inset 0 0 0 1px #f17e88;
+  background: linear-gradient(#b92951, #811731);
+  box-shadow: inset 0 0 0 1px var(--pad-edge, #e15c9d);
 }
 
 .cad-through-hole .pad-copper {
@@ -109,36 +125,39 @@
     width: var(--pad-drill);
     height: var(--pad-drill);
     border-radius: 50%;
-    background: #0b1119;
-    box-shadow: 0 0 0 1px #601c26;
+    background: #1b5961;
+    box-shadow: 0 0 0 1px #75a9ad, inset 0 0 0 1px #102e39;
     content: '';
   }
 }
 
-.cad-through-hole .pad-one .pad-copper { border-radius: 1px; }
+.cad-through-hole .pad-one .pad-copper { border-radius: 2px; }
 
 .pad-number {
   position: relative;
-  font: 400 clamp(7px, calc(var(--mm) * 0.53), 11px)/1 var(--ui);
-  text-shadow: 0 1px #350d10;
+  font: 400 clamp(8px, calc(var(--mm) * 0.48), 14px)/1 var(--mono);
+  text-shadow: 0 1px 2px #200a15;
   pointer-events: none;
 }
+
+.cad-through-hole .pad-number { font-size: clamp(9px, calc(var(--mm) * 0.55), 16px); }
 
 .pad-name {
   position: absolute;
   top: 50%;
-  max-width: min(30cqw, 14ch);
+  max-width: min(calc((100cqw - var(--court-width)) / 2 - 12px), 15ch);
   overflow: hidden;
-  padding: 2px 4px;
+  padding-inline: 2px;
   transform: translateY(-50%);
+  background: var(--board-background);
   color: var(--pin-label);
-  font: 500 11px/1.12 var(--ui);
+  font: 400 clamp(10px, 3cqw, 12px)/1.2 var(--ui);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pad-left .pad-name { right: calc(100% + 5px); }
-.pad-right .pad-name { left: calc(100% + 5px); }
+.pad-left .pad-name { right: calc(50% + var(--pin-to-courtyard) + 9px); }
+.pad-right .pad-name { left: calc(50% + var(--pin-to-courtyard) + 9px); }
 
 .pin-table-wrap { flex: 1; min-height: 0; overflow: auto; }
 .pin-table {
@@ -167,9 +186,6 @@
   font-size: 13px;
 
   strong { color: var(--text); font-weight: 400; }
-}
-@media (max-width: 720px) {
-  .cad-canvas { --mm: 10.25px; }
 }
 @media (max-width: 460px) {
   .pin-table th, .pin-table td { padding-inline: 5px; }

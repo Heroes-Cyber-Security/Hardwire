@@ -32,11 +32,16 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
     yMm: ((index < half ? index : count - index - 1) - (half - 1) / 2) * drawing.pitchMm,
   }))
   const [courtX, courtY] = drawing.courtyardHalfSizeMm
+  const cornerLength = Math.min(courtX, courtY) * 0.3
+  const bodyLeft = Math.min(...drawing.fabrication.map(([x]) => x))
   const [padWidth, padHeight] = drawing.padSizeMm
   const selected = footprint?.pins.find((pin) => pin.number === pinNumber)
 
   function renderPin(pin: DrawingPin) {
-    const style = { '--pad-x': mm(pin.xMm), '--pad-y': mm(pin.yMm) } as CSSProperties
+    const style = {
+      '--pad-x': mm(pin.xMm), '--pad-y': mm(pin.yMm),
+      '--pin-to-courtyard': mm(courtX - Math.abs(pin.xMm)),
+    } as CSSProperties
     const className = `drawing-pin ${pin.xMm < 0 ? 'pad-left' : 'pad-right'}${pin.number === 1 ? ' pad-one' : ''}`
     const symbols = <>
       <span className="pad-copper"><span className="pad-number">{pin.number}</span></span>
@@ -86,20 +91,27 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
       ) : (
         <div className={`cad-canvas${drawing.drillMm > 0 ? ' cad-through-hole' : ''}`}>
           <div className="cad-package" style={{
-            '--court-width': mm(2 * courtX), '--court-height': mm(2 * courtY),
+            '--court-width-mm': 2 * courtX, '--court-height-mm': 2 * courtY,
             '--pad-width': mm(padWidth), '--pad-height': mm(padHeight),
             '--pad-pitch': mm(drawing.pitchMm), '--pad-drill': mm(drawing.drillMm),
-            '--pad-radius': mm(Math.min(padWidth, padHeight) * 0.25), '--label-offset': mm(drawing.labelOffsetMm),
+            '--pad-radius': mm(Math.min(padWidth, padHeight) * 0.25),
+            '--label-gap': mm(drawing.labelOffsetMm - courtY),
           } as CSSProperties}>
             <svg className="pcb-outline" viewBox={`${-courtX} ${-courtY} ${2 * courtX} ${2 * courtY}`} aria-hidden="true">
               <polygon className="pcb-fabrication" points={drawing.fabrication.map((point) => point.join(',')).join(' ')} />
               {drawing.silkscreen.map(([from, to]) => (
-                <line key={from.join(',')} className="pcb-silkscreen" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
+                <line key={from.join(',')} className="pcb-silkscreen"
+                  x1={Math.max(bodyLeft, from[0])} y1={from[1]} x2={to[0]} y2={to[1]} />
               ))}
               <rect className="pcb-courtyard" x={-courtX} y={-courtY} width={2 * courtX} height={2 * courtY} />
+              {[-1, 1].flatMap((x) => [-1, 1].map((y) => (
+                <path key={`${x},${y}`} className="pcb-corner"
+                  d={`M ${x * (courtX - cornerLength)} ${y * courtY} H ${x * courtX} V ${y * (courtY - cornerLength)}`} />
+              )))}
+              <circle className="pcb-pin-one" cx={-courtX} cy={-courtY - 0.48} r="0.13" />
             </svg>
-            <span className="pcb-reference">U1</span>
             <span className="pcb-value">{packageName}</span>
+            <span className="pcb-reference">U1</span>
             {pads.map(renderPin)}
           </div>
         </div>
