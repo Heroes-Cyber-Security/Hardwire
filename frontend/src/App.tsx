@@ -1,6 +1,6 @@
 import {
   ArrowClockwiseIcon, CheckCircleIcon, CopyIcon, CpuIcon,
-  FileCodeIcon, FlagIcon, FlaskIcon, FolderOpenIcon, IconContext, InfoIcon, PlayIcon, PowerIcon, QuestionIcon,
+  ArrowsInIcon, ArrowsOutIcon, FileCodeIcon, FlagIcon, FlaskIcon, IconContext, InfoIcon, PlayIcon, PowerIcon, QuestionIcon,
   UploadSimpleIcon, WarningCircleIcon, WaveSquareIcon, XIcon,
 } from '@phosphor-icons/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -74,6 +74,7 @@ function Guide({ dialog }: { dialog: React.RefObject<HTMLDialogElement | null> }
 }
 
 interface TopBarProps {
+  challengeId?: string
   seconds?: number
   file?: LabFile
   busy?: 'launch' | 'probe' | 'submit'
@@ -81,7 +82,7 @@ interface TopBarProps {
   onRun?: () => void
 }
 
-function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
+function TopBar({ challengeId, seconds, file, busy, onLaunch, onRun }: TopBarProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const active = seconds !== undefined && seconds > 0
   const canProbe = file === 'solve_tb.v'
@@ -95,11 +96,12 @@ function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
         <span className="logo"><CpuIcon size={18} /></span>
         <ControlLabel>Hardwire</ControlLabel>
       </a>
+      {challengeId && <span className="challenge-id">{challengeId}</span>}
       <div className="top-actions">
         <button type="button" className="icon-button" aria-label="Guide" title="Guide" onClick={() => dialog.current?.showModal()}>
           <QuestionIcon />
         </button>
-        {active && <time className="session-time control-label" dateTime={'PT' + seconds + 'S'} aria-label="Time remaining" title="Time remaining">
+        {active && <time className={`session-time control-label ${seconds <= 60 ? 'urgent' : seconds <= 300 ? 'warning' : ''}`} dateTime={'PT' + seconds + 'S'} aria-label="Time remaining" title="Time remaining">
           {countdown(seconds)}
         </time>}
         {onLaunch && <button type="button" className="primary-button workbench-action" disabled={!!busy}
@@ -117,22 +119,6 @@ function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
 
 function FileIcon({ file }: { file: LabFile }) {
   return file === 'solve_tb.v' ? <FlaskIcon /> : <FileCodeIcon />
-}
-
-function Explorer({ file, onFile }: { file: LabFile; onFile: (file: LabFile) => void }) {
-  return (
-    <aside className="explorer" aria-label="Project explorer">
-      <header><FolderOpenIcon /><ControlLabel>Files</ControlLabel></header>
-      <div className="explorer-tree">
-        {files.map((name) => (
-          <button key={name} type="button" aria-label={name} title={name}
-            aria-current={file === name ? 'true' : undefined} onClick={() => onFile(name)}>
-            <FileIcon file={name} /><ControlLabel>{name}</ControlLabel>
-          </button>
-        ))}
-      </div>
-    </aside>
-  )
 }
 
 function Brief({ challenge }: { challenge: Challenge }) {
@@ -158,7 +144,22 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
   const [now, setNow] = useState(Date.now)
   const [file, setFile] = useState<LabFile>('solve_tb.v')
   const [inspector, setInspector] = useState<Inspector>('footprint')
-  const [split, setSplit] = useState(44)
+  const [split, setSplit] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('hardwire.editorWidth'))
+      if (saved >= 32 && saved <= 67) return saved
+    } catch {
+      // Layout remains usable without local storage.
+    }
+    return 50
+  })
+  const [mobileView, setMobileView] = useState<'code' | Inspector>('code')
+  const [expanded, setExpanded] = useState<'editor' | 'inspector'>()
+  const [selectedSignal, setSelectedSignal] = useState<string>()
+  const [draftsSaved, setDraftsSaved] = useState(false)
+  const [position, setPosition] = useState({ line: 1, column: 1 })
+  const [recordedSource, setRecordedSource] = useState<string>()
+  const [previousRun, setPreviousRun] = useState(false)
   const [resizing, setResizing] = useState(false)
   const [recording, setRecording] = useState<Recording>()
   const [recordingNumber, setRecordingNumber] = useState(0)
@@ -168,7 +169,6 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
   const [copied, setCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const docks = useRef<HTMLElement>(null)
-  const inspection = useRef<HTMLElement>(null)
   const inspectorRefs = useRef<Partial<Record<Inspector, HTMLButtonElement | null>>>({})
   const flagInput = useRef<HTMLInputElement>(null)
   const tabRefs = useRef<Partial<Record<LabFile, HTMLButtonElement | null>>>({})
@@ -187,10 +187,19 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(drafts))
+      setDraftsSaved(true)
     } catch {
-      // The editor still works when local storage is unavailable.
+      setDraftsSaved(false)
     }
   }, [key, drafts])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hardwire.editorWidth', String(split))
+    } catch {
+      // The split still works without local storage.
+    }
+  }, [split])
 
   async function launch() {
     if (busyRef.current || active) return
@@ -198,11 +207,13 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
     setBusy('launch')
     setNotice(undefined)
     try {
-      setDrafts({})
       setSession(await request<Session>('launch', {}))
       setNow(Date.now())
       setRecording(undefined)
       setInspector('footprint')
+      setSelectedSignal(undefined)
+      setRecordedSource(undefined)
+      setPreviousRun(false)
       setCopied(false)
     } catch (error) {
       setNotice({ text: stateMessage(error), style: 'error' })
@@ -221,15 +232,18 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
     try {
       if (operation === 'probe') {
         showInspector('waveform')
+        if (recording) setPreviousRun(true)
         const { waveform } = await request<{ waveform: Recording }>('probe', { source })
         setRecording(waveform)
+        setRecordedSource(source)
+        setPreviousRun(false)
         setRecordingNumber((number) => number + 1)
       } else {
         const result = await request<{ solved: boolean; flag?: string; message?: string }>('submit', { source })
         if (result.solved && result.flag) {
           setSession((current) => current && { ...current, solved: true, flag: result.flag })
           setCopied(false)
-          revealInspector()
+          showInspector(inspector)
         } else {
           setNotice({ text: uiText(result.message ?? 'Challenge is not solved yet.'), style: 'info' })
         }
@@ -251,15 +265,10 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
     setNotice(undefined)
   }
 
-  function revealInspector() {
-    if (window.matchMedia('(max-width: 720px)').matches) {
-      inspection.current?.scrollIntoView({ block: 'nearest' })
-    }
-  }
-
   function showInspector(next: Inspector) {
     setInspector(next)
-    revealInspector()
+    setMobileView(next)
+    setExpanded((current) => current === 'editor' ? undefined : current)
   }
 
   function navigateTabs<T extends string>(
@@ -309,10 +318,18 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
 
   return (
     <div className="app-shell">
-      <TopBar seconds={seconds} file={file} busy={busy} onLaunch={launch} onRun={run} />
+      <TopBar challengeId={challenge.id} seconds={seconds} file={file} busy={busy} onLaunch={launch} onRun={run} />
+      <div className="workspace-notices">
+        {notice && (
+          <div className={`notice notice-${notice.style}`} role={notice.style === 'error' ? 'alert' : 'status'}>
+            {notice.style === 'error' ? <WarningCircleIcon /> : <InfoIcon />}
+            <ControlLabel>{notice.text}</ControlLabel>
+            <button type="button" className="icon-button" aria-label="Dismiss notice" onClick={() => setNotice(undefined)}><XIcon /></button>
+          </div>
+        )}
+      </div>
       <div className="workbench">
-        <Explorer file={file} onFile={changeTab} />
-        <main className={`workspace-docks ${resizing ? 'is-resizing' : ''}`} ref={docks}
+        <main className={`workspace-docks ${resizing ? 'is-resizing' : ''}`} data-mobile-view={mobileView} data-expanded={expanded} ref={docks}
           style={{ '--editor-share': split + 'fr', '--inspector-share': (100 - split) + 'fr' } as CSSProperties}>
           <section className="editor-dock" aria-label="Verilog editor" id="verilog-editor">
             <div className="source-toolbar">
@@ -327,26 +344,31 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
                   </button>
                 ))}
               </div>
-              <button type="button" className="icon-button import-button" onClick={() => fileInput.current?.click()}
+              <div className="pane-actions"><button type="button" className="icon-button import-button" onClick={() => fileInput.current?.click()}
                 disabled={!!busy} aria-label="Import file" title="Import file">
                 <UploadSimpleIcon />
               </button>
+                <button className="icon-button expand-button" type="button"
+                  aria-label={expanded === 'editor' ? 'Restore editor split' : 'Maximize editor'}
+                  title={expanded === 'editor' ? 'Restore editor split' : 'Maximize editor'}
+                  onClick={() => setExpanded(expanded === 'editor' ? undefined : 'editor')}>
+                  {expanded === 'editor' ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+                </button>
+              </div>
               <input type="file" ref={fileInput} accept=".v,.sv,.txt,text/plain" className="visually-hidden"
                 aria-label={'Import ' + file} tabIndex={-1} onChange={upload} />
             </div>
-            {notice && (
-              <div className={`notice notice-${notice.style}`} role={notice.style === 'error' ? 'alert' : 'status'}>
-                {notice.style === 'error' ? <WarningCircleIcon /> : <InfoIcon />}
-                <ControlLabel>{notice.text}</ControlLabel>
-                <button type="button" className="icon-button" aria-label="Dismiss notice" onClick={() => setNotice(undefined)}><XIcon /></button>
-              </div>
+            {!active && !notice && (
+              <p className="session-note">{seconds === 0
+                ? 'Session expired. Relaunch to run simulations and submit again.'
+                : 'Launch to reveal the pinout and start the ' + duration(challenge.sessionSeconds) + ' session.'}</p>
             )}
             {files.map((name) => (
               <div key={name} className="editor-content" id={'source-' + name} role="tabpanel"
                 aria-labelledby={name + '-tab'} hidden={file !== name}>
                 {file === name && <Suspense fallback={<div className="editor-loading">Loading editor…</div>}>
                   <Editor file={file} source={source} onChange={(text) => setDrafts((current) => ({ ...current, [file]: text }))}
-                    onRun={run} />
+                    onRun={run} selectedSignal={selectedSignal} onPosition={setPosition} />
                 </Suspense>}
               </div>
             ))}
@@ -364,25 +386,32 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
               if (bounds) resize(100 * (event.clientX - bounds.left) / bounds.width)
             }}
             onLostPointerCapture={() => setResizing(false)}
-            onDoubleClick={() => resize(44)}
+            onDoubleClick={() => resize(50)}
             onKeyDown={(event) => {
               const delta = event.key === 'ArrowLeft' ? -4 : event.key === 'ArrowRight' ? 4 : 0
               if (delta === 0) return
               event.preventDefault()
               resize(split + delta)
             }} />
-          <section className="inspector-dock" ref={inspection} aria-label="Inspection dock">
-            <div className="dock-tabs inspector-tabs" role="tablist" aria-label="Inspection views">
+          <section className="inspector-dock" aria-label="Inspection dock">
+            <div className="inspector-header"><div className="dock-tabs inspector-tabs" role="tablist" aria-label="Inspection views">
               {inspectorTabs.map(({ id, label, icon: Icon }) => (
                 <button key={id} className="dock-tab" role="tab" type="button" id={'inspect-' + id}
                   ref={(element) => { inspectorRefs.current[id] = element }}
                   aria-selected={inspector === id} aria-controls={'view-' + id} tabIndex={inspector === id ? 0 : -1}
                   onKeyDown={(event) => navigateTabs(event, inspectorTabs.map((tab) => tab.id),
-                    inspector, setInspector, inspectorRefs.current)}
-                  onClick={() => setInspector(id)}>
+                    inspector, showInspector, inspectorRefs.current)}
+                  onClick={() => showInspector(id)}>
                   <Icon /><ControlLabel>{label}</ControlLabel>
                 </button>
               ))}
+            </div>
+              <button className="icon-button expand-button" type="button"
+                aria-label={expanded === 'inspector' ? 'Restore inspector split' : 'Maximize inspector'}
+                title={expanded === 'inspector' ? 'Restore inspector split' : 'Maximize inspector'}
+                onClick={() => setExpanded(expanded === 'inspector' ? undefined : 'inspector')}>
+                {expanded === 'inspector' ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+              </button>
             </div>
             {session?.flag && (
               <div className="flag-banner" role="status">
@@ -397,11 +426,12 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
               </div>
             )}
             <div className="inspect-view" role="tabpanel" id="view-footprint" aria-labelledby="inspect-footprint" hidden={inspector !== 'footprint'}>
-              <Footprint key={challenge.package} packageName={challenge.package} reference={challenge.id}
-                drawing={challenge.drawing} footprint={session?.footprint} />
+              <Footprint key={challenge.package + ':' + (session?.expiresAt ?? '')} packageName={challenge.package} reference={challenge.id}
+                drawing={challenge.drawing} footprint={session?.footprint} onSignal={setSelectedSignal} />
             </div>
             <div className="inspect-view" role="tabpanel" id="view-waveform" aria-labelledby="inspect-waveform" hidden={inspector !== 'waveform'}>
-              <Waveform key={recordingNumber} recording={recording} running={busy === 'probe'} />
+              <Waveform key={recordingNumber} recording={recording} running={busy === 'probe'}
+                selectedSignal={selectedSignal} stale={previousRun || recordedSource !== (drafts['solve_tb.v'] ?? startingSource('solve_tb.v', challenge.top, session?.footprint.ports))} />
             </div>
             <div className="inspect-view" role="tabpanel" id="view-brief" aria-labelledby="inspect-brief" hidden={inspector !== 'brief'}>
               <Brief challenge={challenge} />
@@ -409,6 +439,19 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
           </section>
         </main>
       </div>
+      <footer className="workspace-status">
+        <span className={active ? 'status-active' : ''}>{active ? 'Session active' : seconds === 0 ? 'Session expired' : 'Session idle'}</span>
+        {Object.keys(drafts).length > 0 && <span>{draftsSaved ? 'Drafts saved locally' : 'Drafts in memory'}</span>}
+        <span className="editor-position">Ln {position.line}, Col {position.column} <span>Verilog</span></span>
+      </footer>
+      <nav className="mobile-nav" aria-label="Workspace views">
+        <button type="button" aria-current={mobileView === 'code' ? 'page' : undefined}
+          onClick={() => setMobileView('code')}><FileCodeIcon />Code</button>
+        {inspectorTabs.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" aria-current={mobileView === id ? 'page' : undefined}
+            onClick={() => showInspector(id)}><Icon />{id === 'footprint' ? 'Pinout' : label}</button>
+        ))}
+      </nav>
     </div>
   )
 }

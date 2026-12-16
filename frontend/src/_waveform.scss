@@ -1,11 +1,3 @@
-.icon-button.wave-zoom {
-  flex: none;
-  width: 47px;
-  color: var(--muted);
-  text-align: center;
-  font: 400 10px var(--ui);
-}
-
 .wave-empty {
   flex: 1;
   display: flex;
@@ -132,3 +124,76 @@
 @media (max-width: 460px) {
   .wave-tick:nth-child(2), .wave-tick:nth-child(4), .wave-tick:nth-child(5) { display: none; }
 }
+
+.waveform-panel { position: relative; }
+.waveform-panel .artifact-toolbar { overflow: visible; }
+.wave-signal-name, .wave-axis, .zoom-percent, .marker-controls { font-family: var(--mono); }
+.zoom-percent { color: var(--muted); font-size: 11px; margin-right: auto; }
+.wave-row:nth-of-type(even) .wave-signal-name { background-color: var(--chrome); }
+.wave-row:nth-of-type(even) .wave-signal-plot { background-color: #131b25; }
+.wave-trace path { stroke-width: 1.6px; }
+
+.wave-status, .marker-controls {
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--muted);
+}
+.marker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 11px;
+}
+.marker-controls label { display: grid; flex: 1; min-width: 60px; gap: 4px; }
+.marker-controls input { min-width: 0; width: 100%; accent-color: var(--accent); }
+.marker-controls output { padding: 2px 5px; white-space: nowrap; }
+.wave-marker {
+  --marker-color: var(--warning);
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--marker-color);
+  pointer-events: none;
+}
+.wave-marker[data-marker='B'] { --marker-color: #d5b5ff; }
+.wave-marker.marker-label {
+  inset-block: auto 0;
+  padding-inline: 2px;
+  color: var(--canvas);
+  background: var(--marker-color);
+  font: 10px var(--mono);
+  transform: translateX(-50%);
+}
+
+.signal-picker summary { cursor: pointer; padding: 4px; }
+.signal-picker ul {
+  position: absolute;
+  z-index: 4;
+  inset: 34px 8px auto;
+  max-height: min(50dvh, 320px);
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.signal-picker li, .signal-picker label { display: flex; align-items: center; min-width: 0; gap: 5px; }
+.signal-picker label { flex: 1; }
+.signal-picker label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scope-option { padding-block: 3px; border-bottom: 1px solid var(--line); }
+.wave-scope {
+  grid-column: 1 / -1;
+  padding: 6px 7px;
+  background: var(--chrome);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wave-row[data-selected] .wave-signal-name { background: var(--selection); color: var(--accent); }
+.waveform-panel .tool-button[aria-pressed='true'] { background: var(--selection); color: var(--accent); }

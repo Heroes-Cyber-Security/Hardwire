@@ -13,6 +13,7 @@ interface FootprintProps {
   reference: string
   drawing: PackageDrawing
   footprint?: PCB
+  onSignal: (signal?: string) => void
 }
 
 type DrawingPin = Pick<Pin, 'number' | 'xMm' | 'yMm'> & Partial<Pick<Pin, 'name' | 'direction'>>
@@ -21,7 +22,7 @@ function mm(value: number) {
   return `calc(${value} * var(--mm))`
 }
 
-export function Footprint({ packageName, reference, drawing, footprint }: FootprintProps) {
+export function Footprint({ packageName, reference, drawing, footprint, onSignal }: FootprintProps) {
   const [mode, setMode] = useState<'board' | 'pins'>('board')
   const [pinNumber, setPinNumber] = useState<number>()
   const count = drawing.pinCount
@@ -36,6 +37,12 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
   const bodyLeft = Math.min(...drawing.fabrication.map(([x]) => x))
   const [padWidth, padHeight] = drawing.padSizeMm
   const selected = footprint?.pins.find((pin) => pin.number === pinNumber)
+
+  function selectPin(pin: DrawingPin) {
+    const next = selected?.number === pin.number ? undefined : pin
+    setPinNumber(next?.number)
+    onSignal(next?.name?.replace(/\[\d+\]$/, ''))
+  }
 
   function renderPin(pin: DrawingPin) {
     const style = {
@@ -54,7 +61,7 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
       <button key={pin.number} type="button" style={style} className={`${className} ${pin.direction}`}
         aria-label={`Pin ${pin.number}, ${pin.name}, ${labels[pin.direction]}`}
         aria-pressed={selected?.number === pin.number}
-        onClick={() => setPinNumber((number) => number === pin.number ? undefined : pin.number)}>
+        onClick={() => selectPin(pin)}>
         {symbols}
       </button>
     )
@@ -64,10 +71,10 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
     <section className="footprint-panel" aria-label="Chip footprint">
       {footprint && <div className="artifact-toolbar">
         <div className="artifact-controls" role="group" aria-label="Footprint view">
-          <button className="icon-button" type="button" title="Package view" aria-label="Package view"
-            aria-pressed={mode === 'board'} onClick={() => setMode('board')}><GridFourIcon /></button>
-          <button className="icon-button" type="button" title="Pin table" aria-label="Pin table"
-            aria-pressed={mode === 'pins'} onClick={() => setMode('pins')}><ListBulletsIcon /></button>
+          <button className="tool-button" type="button" title="Package view" aria-label="Package view"
+            aria-pressed={mode === 'board'} onClick={() => setMode('board')}><GridFourIcon /> Package</button>
+          <button className="tool-button" type="button" title="Pin table" aria-label="Pin table"
+            aria-pressed={mode === 'pins'} onClick={() => setMode('pins')}><ListBulletsIcon /> Pins</button>
         </div>
         <button type="button" className="icon-button" title="Download KiCad footprint"
           aria-label="Download KiCad footprint"
@@ -80,9 +87,10 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
           <table className="pin-table">
             <thead><tr><th>Pin</th><th>Signal</th><th>Direction</th><th>X (mm)</th><th>Y (mm)</th></tr></thead>
             <tbody>{footprint.pins.map((pin) => (
-              <tr key={pin.number} data-direction={pin.direction}>
+              <tr key={pin.number} data-direction={pin.direction} data-selected={selected?.number === pin.number || undefined}>
                 <td>{String(pin.number).padStart(2, '0')}</td>
-                <td>{pin.name}</td><td>{labels[pin.direction]}</td>
+                <td><button className="pin-table-signal" type="button" aria-pressed={selected?.number === pin.number}
+                  onClick={() => selectPin(pin)}>{pin.name}</button></td><td>{labels[pin.direction]}</td>
                 <td>{pin.xMm.toFixed(2)}</td><td>{pin.yMm.toFixed(2)}</td>
               </tr>
             ))}</tbody>
@@ -117,8 +125,9 @@ export function Footprint({ packageName, reference, drawing, footprint }: Footpr
         </div>
       )}
       <div className="pin-readout" aria-live="polite">
-        {selected && mode === 'board' && <p><span>Pin {selected.number}</span><strong>{selected.name}</strong>
-          <span>{labels[selected.direction]}</span></p>}
+        {selected ? <p><span>Pin {selected.number}</span><strong>{selected.name}</strong>
+          <span>{labels[selected.direction]}</span></p>
+          : footprint && <p>Select a pin to inspect its signal.</p>}
       </div>
     </section>
   )

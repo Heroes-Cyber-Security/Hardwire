@@ -1,5 +1,5 @@
 .cad-canvas {
-  --board-background: #070e18;
+  --board-background: #0d1219;
   position: relative;
   flex: 1;
   min-height: 268px;
@@ -19,15 +19,15 @@
   --court-width: calc(var(--court-width-mm) * var(--mm));
   --court-height: calc(var(--court-height-mm) * var(--mm));
   --grid-step: clamp(10px, calc(var(--mm) * 0.62), 22px);
-  --board-axis: #2b4574;
-  --board-silk: #d9dc6a;
-  --board-assembly: #43b4b1;
+  --board-axis: #23313d;
+  --board-silk: #d1d99c;
+  --board-assembly: #70b9b2;
   position: absolute;
   inset: 0;
   background-image:
     linear-gradient(var(--board-axis), var(--board-axis)),
     linear-gradient(var(--board-axis), var(--board-axis)),
-    radial-gradient(circle, #405a73 0.55px, transparent 0.95px);
+    radial-gradient(circle, #2d3b4a 0.55px, transparent 0.95px);
   background-size: 1px 100%, 100% 1px, var(--grid-step) var(--grid-step);
   background-position: center;
   background-repeat: no-repeat, no-repeat, repeat;
@@ -50,7 +50,7 @@
   > * { vector-effect: non-scaling-stroke; }
 }
 
-.pcb-fabrication { fill: #18334266; stroke: #a0a743; stroke-width: 1.5px; }
+.pcb-fabrication { fill: #202731; stroke: #87907b; stroke-width: 1.5px; }
 .pcb-silkscreen { stroke: var(--board-silk); stroke-width: 2.25px; stroke-linecap: round; }
 .pcb-courtyard { stroke: #82909b; stroke-width: 1.25px; }
 .pcb-corner {
@@ -95,7 +95,8 @@
   color: #fff4ee;
 
   &.input { --pin-label: var(--accent); }
-  &.output, &.inout { --pin-label: var(--mint); }
+  &.output { --pin-label: var(--mint); }
+  &.inout { --pin-label: #d5b5ff; }
   &.power { --pin-label: var(--warning); }
   &.nc { --pin-label: var(--quiet); }
   &:is(button):hover, &:focus-visible, &[aria-pressed='true'] {
@@ -169,7 +170,8 @@
   th, td { padding: 6px 9px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
   th { position: sticky; top: 0; background: var(--toolbar); color: var(--muted); font-weight: 500; }
   tr:nth-child(even) { background: var(--sidebar); }
-  [data-direction='output'] td:nth-child(2), [data-direction='inout'] td:nth-child(2) { color: var(--mint); }
+  [data-direction='output'] td:nth-child(2) { color: var(--mint); }
+  [data-direction='inout'] td:nth-child(2) { color: #d5b5ff; }
   [data-direction='input'] td:nth-child(2) { color: var(--accent); }
   [data-direction='power'] td:nth-child(2) { color: var(--warning); }
   td:nth-child(n + 4) { color: var(--quiet); }
@@ -189,4 +191,15 @@
 }
 @media (max-width: 460px) {
   .pin-table th, .pin-table td { padding-inline: 5px; }
+}
+
+.pin-table-signal {
+  padding: 3px 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+
+  &:hover, &[aria-pressed='true'] { background: var(--selection); color: var(--accent); }
 }
