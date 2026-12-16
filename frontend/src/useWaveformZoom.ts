@@ -13,27 +13,15 @@ const fit = { zoom: 1, start: 0, rowHeight: waveformLimits.rowHeight }
 type Viewport = typeof fit
 type Axis = 'time' | 'signals'
 
-interface ZoomAnchor {
-  fraction: number
-  y: number
-  scrollTop: number
-}
-
-interface Drag {
+interface Pan {
   pointer: number
   x: number
-  y: number
-  area: string
-  view: Viewport
-  anchor: ZoomAnchor
+  start: number
+  timePerPixel: number
 }
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
-}
-
-function areaAt(target: EventTarget | null) {
-  return target instanceof Element ? target.closest<HTMLElement>('[data-wave-zoom]')?.dataset.waveZoom : undefined
 }
 
 export function useWaveformZoom(full: number, hasRecording: boolean) {
@@ -42,8 +30,8 @@ export function useWaveformZoom(full: number, hasRecording: boolean) {
   const current = useRef(fit)
   const [view, setView] = useState(fit)
   const scroll = useRef<number>(null)
-  const drag = useRef<Drag>(null)
-  const [dragging, setDragging] = useState(false)
+  const pan = useRef<Pan>(null)
+  const [panning, setPanning] = useState(false)
   const [cursor, setCursor] = useState<number>()
 
   const span = full / view.zoom
@@ -61,44 +49,60 @@ export function useWaveformZoom(full: number, hasRecording: boolean) {
     setView(next)
   }
 
-  function anchorAt(clientX?: number, clientY?: number): ZoomAnchor {
-    const timeBounds = ruler.current?.getBoundingClientRect()
-    const rowViewport = Math.max(0, (table.current?.clientHeight ?? 0) - (timeBounds?.height ?? 0))
-    return {
-      fraction: clientX === undefined || !timeBounds?.width ? 0.5 : clamp((clientX - timeBounds.left) / timeBounds.width, 0, 1),
-      y: clientY === undefined ? rowViewport / 2 : clamp(clientY - (timeBounds?.bottom ?? clientY), 0, rowViewport),
-      scrollTop: scroll.current ?? table.current?.scrollTop ?? 0,
-    }
+  function timeFraction(clientX: number) {
+    const bounds = ruler.current?.getBoundingClientRect()
+    return bounds?.width ? clamp((clientX - bounds.left) / bounds.width, 0, 1) : 0.5
   }
 
-  function resize(base: Viewport, anchor: ZoomAnchor, timeFactor: number, rowFactor: number) {
-    const zoom = clamp(base.zoom * timeFactor, 1, waveformLimits.timeZoom)
-    const rowHeight = clamp(base.rowHeight * rowFactor, waveformLimits.minRowHeight, waveformLimits.maxRowHeight)
-    const start = clamp(base.start + anchor.fraction * (full / base.zoom - full / zoom), 0, full - full / zoom)
-    if (rowHeight !== current.current.rowHeight) {
-      const rowAtPointer = (anchor.scrollTop + anchor.y) / base.rowHeight
-      scroll.current = Math.max(0, rowAtPointer * rowHeight - anchor.y)
-    }
-    if (zoom !== current.current.zoom || start !== current.current.start || rowHeight !== current.current.rowHeight) {
-      setViewport({ zoom, start, rowHeight })
-    }
+  function areaAt(target: EventTarget | null, clientX: number) {
+    if (!(target instanceof Element)) return
+    const area = target.closest<HTMLElement>('[data-wave-area]')?.dataset.waveArea
+    if (area || target !== table.current) return area
+
+    // The columns extend below the last signal, up to the scrollbar gutter.
+    const bounds = ruler.current?.getBoundingClientRect()
+    if (!bounds || clientX >= bounds.right) return
+    return clientX < bounds.left ? 'signals' : 'trace'
   }
 
-  function zoomBy(axis: Axis, factor: number) {
-    const anchor = axis === 'signals' ? anchorAt(undefined, ruler.current?.getBoundingClientRect().bottom) : anchorAt()
-    resize(current.current, anchor, axis === 'time' ? factor : 1, axis === 'signals' ? factor : 1)
+  function zoomBy(axis: Axis, factor: number, pointer?: { x: number; y: number }) {
+    const base = current.current
+    if (axis === 'time') {
+      const zoom = clamp(base.zoom * factor, 1, waveformLimits.timeZoom)
+      if (zoom === base.zoom) return
+      const fraction = pointer ? timeFraction(pointer.x) : 0.5
+      const visible = full / zoom
+      const start = clamp(base.start + fraction * (full / base.zoom - visible), 0, full - visible)
+      setViewport({ ...base, zoom, start })
+      return
+    }
+
+    const rowHeight = clamp(base.rowHeight * factor, waveformLimits.minRowHeight, waveformLimits.maxRowHeight)
+    if (rowHeight === base.rowHeight) return
+    const bounds = ruler.current?.getBoundingClientRect()
+    const rowViewport = Math.max(0, (table.current?.clientHeight ?? 0) - (bounds?.height ?? 0))
+    const y = pointer && bounds ? clamp(pointer.y - bounds.bottom, 0, rowViewport) : 0
+    const scrollTop = scroll.current ?? table.current?.scrollTop ?? 0
+    scroll.current = Math.max(0, (scrollTop + y) * rowHeight / base.rowHeight - y)
+    setViewport({ ...base, rowHeight })
+  }
+
+  function setStart(requestedStart: number) {
+    const base = current.current
+    const start = clamp(requestedStart, 0, full - full / base.zoom)
+    if (start !== base.start) setViewport({ ...base, start })
   }
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
-    const area = areaAt(event.target)
-    const vertical = event.shiftKey || area === 'signals'
-    if (!area || (area === 'label' && !vertical) || event.ctrlKey || event.metaKey) return
+    const area = areaAt(event.target, event.clientX)
+    if (!area || event.ctrlKey || event.metaKey) return
     const unit = event.deltaMode === 2 ? (table.current?.clientHeight ?? 480) : event.deltaMode === 1 ? 16 : 1
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
     if (delta === 0) return
-    const factor = Math.exp(-clamp(delta * unit, -300, 300) / 260)
     event.preventDefault()
-    resize(current.current, anchorAt(event.clientX, event.clientY), vertical ? 1 : factor, vertical ? factor : 1)
+    if (pan.current) return
+    const factor = Math.exp(-clamp(delta * unit, -300, 300) / 260)
+    zoomBy(area === 'signals' ? 'signals' : 'time', factor, { x: event.clientX, y: event.clientY })
   })
 
   useEffect(() => {
@@ -110,35 +114,35 @@ export function useWaveformZoom(full: number, hasRecording: boolean) {
   }, [hasRecording])
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    const area = areaAt(event.target)
-    if (!area || event.button !== 0 || event.pointerType === 'touch' || drag.current) return
+    const area = areaAt(event.target, event.clientX)
+    const base = current.current
+    if ((area !== 'time' && area !== 'trace') || base.zoom === 1 ||
+      event.button !== 0 || event.pointerType === 'touch' || pan.current) return
+    const width = ruler.current?.getBoundingClientRect().width
+    if (!width) return
     setCursor(undefined)
-    drag.current = {
-      pointer: event.pointerId, x: event.clientX, y: event.clientY,
-      area, view: current.current, anchor: anchorAt(event.clientX, event.clientY),
+    pan.current = {
+      pointer: event.pointerId, x: event.clientX,
+      start: base.start, timePerPixel: full / base.zoom / width,
     }
     event.currentTarget.setPointerCapture(event.pointerId)
     event.preventDefault()
-    setDragging(true)
+    setPanning(true)
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    const gesture = drag.current
+    const gesture = pan.current
     if (gesture?.pointer === event.pointerId) {
-      const dx = event.clientX - gesture.x
-      const dy = event.clientY - gesture.y
-      const timeFactor = gesture.area === 'trace' || gesture.area === 'time' ? Math.exp(dx / 155) : 1
-      const rowFactor = gesture.area === 'time' ? 1 : Math.exp(dy / 125)
-      resize(gesture.view, gesture.anchor, timeFactor, rowFactor)
+      setStart(gesture.start - (event.clientX - gesture.x) * gesture.timePerPixel)
     } else {
-      setCursor(areaAt(event.target) === 'trace' ? anchorAt(event.clientX).fraction : undefined)
+      setCursor(areaAt(event.target, event.clientX) === 'trace' ? timeFraction(event.clientX) : undefined)
     }
   }
 
   function onLostPointerCapture(event: PointerEvent<HTMLDivElement>) {
-    if (drag.current?.pointer !== event.pointerId) return
-    drag.current = null
-    setDragging(false)
+    if (pan.current?.pointer !== event.pointerId) return
+    pan.current = null
+    setPanning(false)
   }
 
   function onRulerKeyDown(axis: Axis, event: KeyboardEvent<HTMLDivElement>) {
@@ -155,13 +159,10 @@ export function useWaveformZoom(full: number, hasRecording: boolean) {
   }
 
   return {
-    table, ruler, view, span, maxStart, cursor, dragging, zoomBy, onRulerKeyDown,
+    table, ruler, view, span, maxStart, cursor, panning, zoomBy, onRulerKeyDown,
     onPointerDown, onPointerMove, onLostPointerCapture,
     clearCursor: () => setCursor(undefined),
-    panTo: (fraction: number) => {
-      const base = current.current
-      setViewport({ ...base, start: (full - full / base.zoom) * fraction })
-    },
+    panTo: (fraction: number) => setStart((full - full / current.current.zoom) * fraction),
     reset: () => {
       scroll.current = 0
       setViewport({ ...fit })

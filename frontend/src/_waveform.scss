@@ -55,14 +55,13 @@
   border-right: 1px solid #3a4d64;
   background: #1b2635;
 }
-.wave-signal-head { color: var(--muted); cursor: ns-resize; }
+.wave-signal-head { color: var(--muted); }
 
 .wave-axis {
   min-height: 26px;
   background: #1b2635;
   color: var(--muted);
   white-space: nowrap;
-  cursor: ew-resize;
 }
 
 .wave-tick, .wave-time {
@@ -77,7 +76,6 @@
 .wave-signal-head, .wave-axis { position: sticky; top: 0; z-index: 1; }
 .wave-signal-head:focus-visible, .wave-axis:focus-visible { z-index: 2; }
 .wave-row { display: contents; }
-.wave-signal-name { cursor: ns-resize; }
 .wave-signal-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wave-signal-name small { color: #b7d3fa; overflow: hidden; text-overflow: ellipsis; }
 .wave-signal-plot {
@@ -88,8 +86,9 @@
   background: linear-gradient(90deg, #45608368 1px, transparent 1px) 0 0 / 20% 100%;
 }
 
-.wave-table.is-zooming { user-select: none; }
-.wave-table.is-zooming [data-wave-zoom] { cursor: grabbing; }
+.wave-table.can-pan :is(.wave-axis, .wave-signal-plot) { cursor: grab; }
+.wave-table.is-panning { user-select: none; cursor: grabbing; }
+.wave-table.is-panning :is(.wave-axis, .wave-signal-plot) { cursor: grabbing; }
 
 .wave-trace {
   position: relative;

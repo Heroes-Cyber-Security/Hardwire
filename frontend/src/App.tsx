@@ -64,7 +64,7 @@ function Guide({ dialog }: { dialog: React.RefObject<HTMLDialogElement | null> }
           <li><strong>Launch.</strong> Open a temporary session and inspect the chip’s public pinout.</li>
           <li><strong>Probe.</strong> Drive the public pins in <code>solve_tb.v</code>. Use <code>$dumpvars(1, solve_tb)</code> to record the chip’s responses to your inputs.</li>
           <li><strong>Rebuild.</strong> Implement the same top module and ports in <code>reversed.v</code>. Hardwire grades it with the author’s separate testbench.</li>
-          <li><strong>Zoom.</strong> Scroll over the waveform to zoom time and hold Shift while scrolling to resize the signal rows. Drag right or down to zoom in. Drag left or up to zoom out.</li>
+          <li><strong>Waveform.</strong> Scroll over the Signal column to change row height. Scroll over the waveform to zoom time. Drag the waveform left or right to pan.</li>
         </ol>
         <p>Use Ctrl or ⌘ + Enter in the editor to run the selected file.</p>
       </div>

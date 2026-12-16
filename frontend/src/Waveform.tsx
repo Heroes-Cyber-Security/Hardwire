@@ -113,20 +113,21 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
       </div>}
       {recording ? (
         <>
-          <div className={`wave-table${interaction.dragging ? ' is-zooming' : ''}`} ref={interaction.table}
+          <div className={`wave-table${maxStart > 0 ? ' can-pan' : ''}${interaction.panning ? ' is-panning' : ''}`}
+            ref={interaction.table} tabIndex={0} role="region" aria-label="Waveform tracks"
             style={{ '--wave-row-height': rowHeight + 'px' } as CSSProperties}
             onPointerDown={interaction.onPointerDown} onPointerMove={interaction.onPointerMove}
             onLostPointerCapture={interaction.onLostPointerCapture} onPointerLeave={interaction.clearCursor}>
-            <div className="wave-signal-head" data-wave-zoom="signals" tabIndex={0}
+            <div className="wave-signal-head" data-wave-area="signals" tabIndex={0}
               role="slider" aria-label="Signal height zoom" aria-orientation="vertical"
               aria-valuemin={waveformLimits.minRowHeight} aria-valuemax={waveformLimits.maxRowHeight}
               aria-valuenow={Math.round(rowHeight)} aria-valuetext={Math.round(rowHeight) + ' pixels per signal'}
-              title="Signal height zoom. Drag up or down or use the wheel."
+              title="Scroll over the Signal column to change row height."
               onKeyDown={(event) => interaction.onRulerKeyDown('signals', event)}>Signal</div>
-            <div className="wave-axis" ref={interaction.ruler} data-wave-zoom="time" tabIndex={0}
+            <div className="wave-axis" ref={interaction.ruler} data-wave-area="time" tabIndex={0}
               role="slider" aria-label="Time zoom" aria-valuemin={100} aria-valuemax={waveformLimits.timeZoom * 100}
               aria-valuenow={percent} aria-valuetext={percent + '% time zoom'}
-              title="Time zoom. Drag left or right or use the wheel."
+              title="Scroll to zoom time. Drag left or right to pan."
               onKeyDown={(event) => interaction.onRulerKeyDown('time', event)}>
               {ticks.map((tick) => <span className="wave-tick" key={tick} style={{ left: tick * 20 + '%' }}>
                 {time(start + span * tick / 5)} {scale.unit}
@@ -138,11 +139,11 @@ export function Waveform({ recording, running }: { recording?: Recording; runnin
             {recording.signals.map((signal) => {
               const label = signal.name + (signal.range ? ' ' + signal.range.replaceAll(':', '..') : '')
               return <div className="wave-row" key={signal.scope + '.' + signal.name}>
-                <div className="wave-signal-name" data-wave-zoom="label">
+                <div className="wave-signal-name" data-wave-area="signals">
                   <span title={label}>{label}</span>
                   {cursor !== undefined && <small>{valueAt(signal)}</small>}
                 </div>
-                <div className="wave-signal-plot" data-wave-zoom="trace">
+                <div className="wave-signal-plot" data-wave-area="trace">
                   <Trace changes={recording.traces[signal.trace]} start={start} span={span} bus={signal.width > 1} />
                   {cursor !== undefined && <span className="wave-cursor" style={{ left: cursor * 100 + '%' }} />}
                 </div>
