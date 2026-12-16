@@ -12,7 +12,10 @@ export function startingSource(file: LabFile, top: string, ports: Port[] = []) {
     if (ports.length === 0) {
       return `module ${top};` + body
     }
-    const declarations = ports.map((port) => `    ${port.direction} wire ${range(port)}${port.name}`)
+    const declarations = ports.map((port) => {
+      const type = port.direction === 'output' ? 'logic' : 'wire'
+      return `    ${port.direction} ${type} ${range(port)}${port.name}`
+    })
     return `module ${top} (\n${declarations.join(',\n')}\n);` + body
   }
 
