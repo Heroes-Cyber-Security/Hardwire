@@ -8,11 +8,12 @@ function range(port: Port) {
 
 export function startingSource(file: LabFile, top: string, ports: Port[] = []) {
   if (file === 'reversed.v') {
+    const body = '\n\n  // Implement the replacement logic here.\nendmodule\n'
     if (ports.length === 0) {
-      return `// Recreate the chip using the public pinout.\n\nmodule ${top};\n\n  // Implement the behavior you observe in the waveform.\n\nendmodule\n`
+      return `module ${top};` + body
     }
     const declarations = ports.map((port) => `    ${port.direction} wire ${range(port)}${port.name}`)
-    return `module ${top} (\n${declarations.join(',\n')}\n);\n\n  // Implement the behavior you observe in the waveform.\n\nendmodule\n`
+    return `module ${top} (\n${declarations.join(',\n')}\n);` + body
   }
 
   const start = "`timescale 1ns/1ps\n\nmodule solve_tb;\n"

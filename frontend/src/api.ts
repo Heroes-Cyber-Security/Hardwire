@@ -2,8 +2,8 @@ export type Direction = 'input' | 'output' | 'inout' | 'power' | 'nc'
 
 export interface Challenge {
   id: string
-  title: string
-  description: string
+  title?: string
+  description?: string
   top: string
   package: string
   sessionSeconds: number

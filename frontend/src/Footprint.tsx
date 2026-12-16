@@ -87,7 +87,6 @@ export function Footprint({ packageName, reference, footprint }: FootprintProps)
         </div>
       ) : (
         <div className={`cad-canvas ${surfaceMount ? 'cad-surface' : ''}`}>
-          <div className="canvas-axis" aria-hidden="true"><span>Y</span><span>X</span></div>
           <div className="cad-package" style={{
             '--body-width': mm(width), '--body-length': mm(length), '--row-span': mm(rowSpan),
           } as CSSProperties}>

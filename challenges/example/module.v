@@ -1,4 +1,4 @@
-module ghost_register (
+module chip_u1 (
     input  wire       clk,
     input  wire       rst_n,
     input  wire       en,

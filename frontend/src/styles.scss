@@ -102,16 +102,6 @@ code { font-family: var(--ui); }
 }
 .icon-button { width: 27px; padding: 0; }
 
-.project-title {
-  min-width: 0;
-  padding-inline: 12px;
-  overflow: hidden;
-  border-left: 1px solid #3b4656;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .top-actions {
   display: flex;
   flex: none;
@@ -391,16 +381,14 @@ code { font-family: var(--ui); }
   padding: clamp(18px, 4vw, 42px);
   background: var(--canvas);
 
-  .brief-id { font: 500 12px var(--ui); color: var(--accent); }
   h1 { margin: 6px 0 9px; font: 650 clamp(24px, 3vw, 38px)/1.1 var(--ui); }
-  h2 { margin: 23px 0 6px; font: 650 15px var(--ui); }
   p { margin: 0; max-width: 47ch; color: var(--muted); line-height: 1.65; }
   dl { margin: 22px 0 0; max-width: 440px; border-block: 1px solid var(--line); }
+  dl:first-child { margin-top: 0; }
   dl > div { display: grid; grid-template-columns: 110px 1fr; padding: 8px 0; gap: 9px; }
   dl > div + div { border-top: 1px solid var(--line-soft); }
   dt { color: var(--quiet); font-size: 12px; }
   dd { margin: 0; overflow-wrap: anywhere; color: var(--text); font: 400 12px var(--ui); }
-  code { color: var(--accent); }
 }
 
 .guide-dialog {
@@ -460,7 +448,6 @@ code { font-family: var(--ui); }
   .editor-dock { height: clamp(300px, 49dvh, 440px); border-bottom: 1px solid var(--line); }
   .inspector-dock { min-height: 380px; }
   .inspect-view { min-height: 350px; }
-  .project-title { display: none; }
   .wordmark { padding-right: 7px; }
 }
 @media (max-width: 460px) {

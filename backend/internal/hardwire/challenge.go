@@ -28,8 +28,8 @@ var (
 
 type Metadata struct {
 	ID             string `json:"id" yaml:"id"`
-	Title          string `json:"title" yaml:"title"`
-	Description    string `json:"description" yaml:"description"`
+	Title          string `json:"title,omitempty" yaml:"title"`
+	Description    string `json:"description,omitempty" yaml:"description"`
 	Top            string `json:"top" yaml:"top"`
 	Package        string `json:"package" yaml:"package"`
 	SessionSeconds int    `json:"sessionSeconds" yaml:"-"`
@@ -69,9 +69,8 @@ func LoadChallenge(dir, flagOverride string) (*Challenge, error) {
 	if flagOverride != "" {
 		cfg.Flag = flagOverride
 	}
-	if strings.TrimSpace(cfg.ID) == "" || strings.TrimSpace(cfg.Title) == "" ||
-		strings.TrimSpace(cfg.Description) == "" || strings.TrimSpace(cfg.Flag) == "" {
-		return nil, errors.New("challenge.yml needs id, title, description and flag")
+	if strings.TrimSpace(cfg.ID) == "" || strings.TrimSpace(cfg.Flag) == "" {
+		return nil, errors.New("challenge.yml needs id and flag")
 	}
 	if !identifier.MatchString(cfg.Top) || cfg.Top == probeTop || cfg.Top == judgeTop {
 		return nil, errors.New("challenge.yml top must name the chip module")

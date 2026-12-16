@@ -1,7 +1,5 @@
 id: HW-001
-title: The Ghost Register
-description: An unmarked logic chip was recovered from a decommissioned board. Map its inputs and outputs, then build an equivalent module.
-top: ghost_register
-flag: 'flag{example_ghost_register}'
+top: chip_u1
+flag: 'flag{example_chip_u1}'
 package: DIP-14
 synelia_lifetime: 30m

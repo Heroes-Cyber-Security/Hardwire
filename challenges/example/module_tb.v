@@ -10,7 +10,7 @@ module module_tb;
     wire valid;
     integer state, stimulus;
 
-    ghost_register dut (.clk(clk), .rst_n(rst_n), .en(en), .a(a), .b(b), .q(q), .valid(valid));
+    chip_u1 dut (.clk(clk), .rst_n(rst_n), .en(en), .a(a), .b(b), .q(q), .valid(valid));
 
     task check_outputs(input [1:0] expected_q, input expected_valid);
         if ({q, valid} !== {expected_q, expected_valid})

@@ -62,8 +62,8 @@ function Guide({ dialog }: { dialog: React.RefObject<HTMLDialogElement | null> }
         </header>
         <ol>
           <li><strong>Launch.</strong> Open a temporary session and inspect the chip’s public pinout.</li>
-          <li><strong>Probe.</strong> Use <code>solve_tb.v</code> to drive the input pins and record the output. Keep <code>$dumpvars(1, solve_tb)</code> to capture signals from the bench.</li>
-          <li><strong>Rebuild.</strong> Implement the same top module and ports in <code>reversed.v</code>. Submit it to check your work against the author’s tests.</li>
+          <li><strong>Probe.</strong> Drive the public pins in <code>solve_tb.v</code>. Use <code>$dumpvars(1, solve_tb)</code> to record the chip’s responses to your inputs.</li>
+          <li><strong>Rebuild.</strong> Implement the same top module and ports in <code>reversed.v</code>. Hardwire grades it with the author’s separate testbench.</li>
         </ol>
         <p>Use Ctrl or ⌘ + Enter in the editor to run the selected file.</p>
       </div>
@@ -72,7 +72,6 @@ function Guide({ dialog }: { dialog: React.RefObject<HTMLDialogElement | null> }
 }
 
 interface TopBarProps {
-  challenge?: Challenge
   seconds?: number
   file?: LabFile
   busy?: 'launch' | 'probe' | 'submit'
@@ -80,7 +79,7 @@ interface TopBarProps {
   onRun?: () => void
 }
 
-function TopBar({ challenge, seconds, file, busy, onLaunch, onRun }: TopBarProps) {
+function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const active = seconds !== undefined && seconds > 0
   const canProbe = file === 'solve_tb.v'
@@ -94,7 +93,6 @@ function TopBar({ challenge, seconds, file, busy, onLaunch, onRun }: TopBarProps
         <span className="logo"><CpuIcon size={18} /></span>
         <span>Hardwire</span>
       </a>
-      {challenge && <span className="project-title">{uiText(challenge.title)}</span>}
       <div className="top-actions">
         <button type="button" className="icon-button" aria-label="Guide" title="Guide" onClick={() => dialog.current?.showModal()}>
           <QuestionIcon />
@@ -102,7 +100,7 @@ function TopBar({ challenge, seconds, file, busy, onLaunch, onRun }: TopBarProps
         {active && <time className="session-time" dateTime={'PT' + seconds + 'S'} aria-label="Time remaining" title="Time remaining">
           {countdown(seconds)}
         </time>}
-        {challenge && <button type="button" className="primary-button workbench-action" disabled={!!busy}
+        {onLaunch && <button type="button" className="primary-button workbench-action" disabled={!!busy}
           onClick={active ? onRun : onLaunch}
           aria-keyshortcuts={active ? 'Control+Enter Meta+Enter' : undefined}
           title={active ? runLabel + ' (Ctrl or ⌘ + Enter)' : launchLabel}>
@@ -135,18 +133,17 @@ function Explorer({ file, onFile }: { file: LabFile; onFile: (file: LabFile) => 
 }
 
 function Brief({ challenge }: { challenge: Challenge }) {
+  const title = uiText(challenge.title ?? '')
+  const description = uiText(challenge.description ?? '')
   return (
-    <section className="brief-panel" aria-labelledby="challenge-title">
-      <div className="brief-id">{uiText(challenge.id)}</div>
-      <h1 id="challenge-title">{uiText(challenge.title)}</h1>
-      <p>{uiText(challenge.description)}</p>
+    <section className="brief-panel" aria-label="Challenge brief">
+      {title && <h1>{title}</h1>}
+      {description && <p>{description}</p>}
       <dl>
         <div><dt>Top module</dt><dd>{challenge.top}</dd></div>
         <div><dt>Package</dt><dd>{challenge.package}</dd></div>
         <div><dt>Session duration</dt><dd>{duration(challenge.sessionSeconds)}</dd></div>
       </dl>
-      <h2>Player files</h2>
-      <p><code>solve_tb.v</code> drives the public pins and records signal changes. <code>reversed.v</code> implements the chip interface for grading.</p>
     </section>
   )
 }
@@ -308,7 +305,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
 
   return (
     <div className="app-shell">
-      <TopBar challenge={challenge} seconds={seconds} file={file} busy={busy} onLaunch={launch} onRun={run} />
+      <TopBar seconds={seconds} file={file} busy={busy} onLaunch={launch} onRun={run} />
       <div className="workbench">
         <Explorer file={file} onFile={changeTab} />
         <main className={`workspace-docks ${resizing ? 'is-resizing' : ''}`} ref={docks}
