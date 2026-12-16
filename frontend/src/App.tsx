@@ -87,7 +87,7 @@ function TopBar({ seconds, file, busy, onLaunch, onRun }: TopBarProps) {
   const canProbe = file === 'solve_tb.v'
   const runLabel = canProbe ? 'Run simulation' : 'Submit solution'
   const launchLabel = seconds === 0 ? 'Launch new session' : 'Launch workspace'
-  const busyLabel = { launch: 'Launching…', probe: 'Simulating…', submit: 'Checking…' }
+  const busyLabel = { launch: 'Launching...', probe: 'Simulating...', submit: 'Checking...' }
   const ActionIcon = busy ? ArrowClockwiseIcon : !active ? PowerIcon : canProbe ? PlayIcon : FlagIcon
   return (
     <header className="top-bar">
@@ -198,6 +198,7 @@ function Workspace({ challenge, initialSession }: { challenge: Challenge; initia
     setBusy('launch')
     setNotice(undefined)
     try {
+      setDrafts({})
       setSession(await request<Session>('launch', {}))
       setNow(Date.now())
       setRecording(undefined)
