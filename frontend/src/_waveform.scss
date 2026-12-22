@@ -3,15 +3,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   color: var(--muted);
   text-align: left;
   background-color: var(--canvas);
   background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
   background-size: 40px 25px;
 
-  p { display: flex; align-items: center; gap: 7px; margin: 0; padding: 4px; background: var(--canvas); }
+  p { display: flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-1); background: var(--canvas); }
   svg { color: var(--accent); }
 }
 
@@ -42,7 +42,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-inline: 7px;
+  padding-inline: var(--space-2);
   gap: 3px;
   border-right: 1px solid var(--line);
   background: var(--sidebar);
@@ -127,15 +127,15 @@
 
 .waveform-panel { position: relative; }
 .waveform-panel .artifact-toolbar { overflow: visible; }
-.wave-signal-name, .wave-axis, .zoom-percent, .marker-controls { font-family: var(--mono); }
-.zoom-percent { color: var(--muted); font-size: 11px; margin-right: auto; }
+.wave-signal-name, .wave-axis, .zoom-percent, .marker-controls { font-family: var(--mono); letter-spacing: normal; }
+.zoom-percent { color: var(--muted); font-size: 12px; margin-right: auto; }
 .wave-row:nth-of-type(even) .wave-signal-name { background-color: var(--chrome); }
 .wave-row:nth-of-type(even) .wave-signal-plot { background-color: var(--sidebar); }
 .wave-trace path { stroke-width: 1.6px; }
 
 .wave-status, .marker-controls {
   margin: 0;
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--line);
   background: var(--chrome);
   color: var(--muted);
