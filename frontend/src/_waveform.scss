@@ -27,7 +27,7 @@
   scrollbar-gutter: stable;
   color: var(--text);
   background-color: var(--canvas);
-  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), #25354a calc(100% - 1px));
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line-soft) calc(100% - 1px));
   background-size: 100% var(--wave-row-height);
   background-position: 0 26px;
   background-attachment: local;
@@ -130,7 +130,7 @@
 .wave-signal-name, .wave-axis, .zoom-percent, .marker-controls { font-family: var(--mono); }
 .zoom-percent { color: var(--muted); font-size: 11px; margin-right: auto; }
 .wave-row:nth-of-type(even) .wave-signal-name { background-color: var(--chrome); }
-.wave-row:nth-of-type(even) .wave-signal-plot { background-color: #131b25; }
+.wave-row:nth-of-type(even) .wave-signal-plot { background-color: var(--sidebar); }
 .wave-trace path { stroke-width: 1.6px; }
 
 .wave-status, .marker-controls {
@@ -179,7 +179,6 @@
   list-style: none;
   background: var(--chrome);
   border: 1px solid var(--line);
-  border-radius: 4px;
 }
 .signal-picker li, .signal-picker label { display: flex; align-items: center; min-width: 0; gap: 5px; }
 .signal-picker label { flex: 1; }

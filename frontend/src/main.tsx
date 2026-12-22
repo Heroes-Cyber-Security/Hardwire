@@ -1,4 +1,5 @@
 import '@fontsource/fira-mono/latin-400.css'
+import '@fontsource/questrial/latin-400.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'

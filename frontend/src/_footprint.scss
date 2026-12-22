@@ -1,5 +1,5 @@
 .cad-canvas {
-  --board-background: #0d1219;
+  --board-background: var(--canvas);
   position: relative;
   flex: 1;
   min-height: 268px;
@@ -19,7 +19,7 @@
   --court-width: calc(var(--court-width-mm) * var(--mm));
   --court-height: calc(var(--court-height-mm) * var(--mm));
   --grid-step: clamp(10px, calc(var(--mm) * 0.62), 22px);
-  --board-axis: #23313d;
+  --board-axis: var(--line-soft);
   --board-silk: #d1d99c;
   --board-assembly: #70b9b2;
   position: absolute;
@@ -27,7 +27,7 @@
   background-image:
     linear-gradient(var(--board-axis), var(--board-axis)),
     linear-gradient(var(--board-axis), var(--board-axis)),
-    radial-gradient(circle, #2d3b4a 0.55px, transparent 0.95px);
+    radial-gradient(circle, var(--line) 0.55px, transparent 0.95px);
   background-size: 1px 100%, 100% 1px, var(--grid-step) var(--grid-step);
   background-position: center;
   background-repeat: no-repeat, no-repeat, repeat;
@@ -50,7 +50,7 @@
   > * { vector-effect: non-scaling-stroke; }
 }
 
-.pcb-fabrication { fill: #202731; stroke: #87907b; stroke-width: 1.5px; }
+.pcb-fabrication { fill: var(--toolbar); stroke: #87907b; stroke-width: 1.5px; }
 .pcb-silkscreen { stroke: var(--board-silk); stroke-width: 2.25px; stroke-linecap: round; }
 .pcb-courtyard { stroke: #82909b; stroke-width: 1.25px; }
 .pcb-corner {
